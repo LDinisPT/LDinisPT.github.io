@@ -155,13 +155,18 @@ footer{display:flex;justify-content:center;margin-top:4px}
 .tile:active{transform:scale(.97)}
 .tile .ic{font-size:30px;line-height:1}.tile .t{font:700 17px var(--display);margin-top:10px}.tile .s{font:500 12.5px var(--mono);color:var(--muted);margin-top:4px;min-height:1.3em}
 @media (min-width:700px){.g{grid-template-columns:repeat(4,1fr)}}
+
+.logo{display:block;height:auto;max-height:34px;max-width:100%;margin-bottom:6px}
+.logo.d{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo.l{display:none}:root:not([data-theme="light"]) .logo.d{display:block}}
+:root[data-theme="dark"] .logo.l{display:none}:root[data-theme="dark"] .logo.d{display:block}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="brand">
-    <small>Melodias do Mar</small>
+    <img class="logo l" src="logo-cor.svg" alt="Melodias do Mar"><img class="logo d" src="logo-branco.svg" alt="Melodias do Mar">
     <h1>Início</h1>
     <span class="co">C.C. E.Leclerc, Loja 4 · Figueira da Foz</span>
   </div>

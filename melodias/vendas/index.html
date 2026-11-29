@@ -149,6 +149,11 @@ footer{display:flex;justify-content:center;margin-top:4px}
 .hd-w{font:600 11px var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--accent);line-height:1.15}
 .hd-m{font:500 12px var(--body);color:var(--muted);line-height:1.15}
 .voltar{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font:600 14px var(--body);color:var(--accent);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:7px 12px;text-decoration:none;margin-bottom:10px}
+
+.logo{display:block;height:auto;max-height:34px;max-width:100%;margin-bottom:6px}
+.logo.d{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo.l{display:none}:root:not([data-theme="light"]) .logo.d{display:block}}
+:root[data-theme="dark"] .logo.l{display:none}:root[data-theme="dark"] .logo.d{display:block}
 </style>
 </head>
 <body>
@@ -157,7 +162,7 @@ footer{display:flex;justify-content:center;margin-top:4px}
 <a class="voltar" href="../">← Início</a>
 <header>
   <div class="brand">
-    <small>Melodias do Mar</small>
+    <img class="logo l" src="../logo-cor.svg" alt="Melodias do Mar"><img class="logo d" src="../logo-branco.svg" alt="Melodias do Mar">
     <h1>Vendas</h1>
     <span class="co">C.C. E.Leclerc, Loja 4 · Figueira da Foz</span>
   </div>
