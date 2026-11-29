@@ -266,11 +266,13 @@ details.opc p{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 .nuvem{font:12px var(--mono);color:var(--muted);white-space:nowrap}
 .nuvem.bom{color:var(--good)}.nuvem.mau{color:var(--warn)}
 .beta{font-size:11px;font-weight:700;color:var(--accent-ink);background:var(--accent);border-radius:6px;padding:1px 6px;vertical-align:4px;margin-left:4px}
+.voltar{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font:600 14px var(--body);color:var(--accent);background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:7px 12px;text-decoration:none;margin-bottom:10px}
 </style>
 </head>
 <body>
 <div class="wrap">
 
+<a class="voltar" href="../">← Início</a>
 <header>
   <div class="brand">
     <small>Melodias do Mar</small>
@@ -327,7 +329,7 @@ details.opc p{font-size:12.5px;color:var(--muted);margin:8px 0 0}
     <div class="seg" id="stockUso"><button data-v="menos" class="on">Usar só para pedir menos</button><button data-v="off">Não usar</button></div>
     <div class="seg" id="margem" style="margin-top:6px"><button data-v="0">Margem 0 dias</button><button data-v="1" class="on">1 dia</button><button data-v="2">2 dias</button></div>
     <p>Se o Sage tem mais stock do que o que se vende até à encomenda mais a <b>margem</b>, pede menos. Stock negativo ou a 0 não conta (ainda faltam faturas e acertos): fica pelas vendas. Nunca pede mais por causa do stock.</p>
-    <p style="margin-top:12px"><a class="btn" href="../">← Painel de vendas</a> <button class="btn" id="reset">Trocar chave</button> <button class="btn" id="limpar">Apagar tudo o que está guardado</button></p>
+    <p style="margin-top:12px"><a class="btn" href="../">← Início</a> <button class="btn" id="reset">Trocar chave</button> <button class="btn" id="limpar">Apagar tudo o que está guardado</button></p>
     <div class="conf" id="confLimpar" style="display:none">
       <b>Apagar tudo?</b>
       <p>Apaga os ajustes de <b>todas</b> as encomendas e também o "resto" guardado. A próxima encomenda calcula como se fosse a primeira. Não se pode desfazer.</p>
