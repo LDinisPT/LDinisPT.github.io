@@ -242,7 +242,7 @@ function prepara(d) {
     const pvs = pvs0 > 0 ? pvs0 : rec / qtd;
     const iva = ivaDe(pvp0, pvs0);
     const pvp = pvp0 > 0 ? pvp0 : r2(pvs * iva);
-    const cmS = cus / qtd / iva;                       // custo médio das vendas, sem IVA
+    const cmS = (DADOS.v >= 3) ? cus / qtd : cus / qtd / iva;   // custo médio das vendas, sem IVA (até v2 vinha com IVA)
     const custo = cus0 > 0 ? cus0 : cU > 0 ? cU / iva : cmS > 0 ? cmS : 0;
     const mg = custo > 0 ? (pvs - custo) / pvs : null;
     const t = [];
