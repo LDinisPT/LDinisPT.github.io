@@ -431,11 +431,12 @@ function gravaEst(semNuvem){
 }
 // ---------- gravação partilhada (GitHub: encomenda-estado.json) ----------
 const ESTF = "encomenda-estado.json";
+const RESUMO = new URLSearchParams(location.search).has("resumo");   // Início: só calcula o previsto, nunca grava
 let nuvemSha = null, nuvemT = null, nuvemOcupado = false, nuvemPend = false, nuvemOk = null, nuvemHora = "";
 const b64e = t => btoa(unescape(encodeURIComponent(t)));
 const b64d = t => decodeURIComponent(escape(atob(t.replace(/\n/g,""))));
 function nuvemEstado(txt, cls){ const e = $("nuvem"); if (e) { e.textContent = txt; e.className = "nuvem " + (cls||""); } }
-function nuvemAgenda(){ nuvemPend = true; clearTimeout(nuvemT); nuvemT = setTimeout(nuvemGrava, 1500); nuvemEstado("☁ a gravar…"); }
+function nuvemAgenda(){ if (RESUMO) return; nuvemPend = true; clearTimeout(nuvemT); nuvemT = setTimeout(nuvemGrava, 1500); nuvemEstado("☁ a gravar…"); }
 async function nuvemLe(){
   const tok = getTok(); if (!tok) return null;
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${ESTF}?t=${Date.now()}`, {
@@ -446,6 +447,7 @@ async function nuvemLe(){
   try { return JSON.parse(b64d(j.content)); } catch(e) { return {}; }
 }
 async function nuvemGrava(tentativa){
+  if (RESUMO) return;
   if (nuvemOcupado) { nuvemAgenda(); return; }
   nuvemOcupado = true;
   try {
@@ -482,7 +484,7 @@ async function nuvemSync(primeira){
     } else nuvemEstado("☁ sincronizado", "bom");
   } catch(e) { nuvemEstado("⚠ sem ligação à gravação partilhada", "mau"); }
 }
-setInterval(() => nuvemSync(false), 45000);
+if (!RESUMO) setInterval(() => nuvemSync(false), 45000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) nuvemSync(false); });
 
 // tema (partilhado com o painel)
@@ -1429,6 +1431,7 @@ async function load(silencioso){
     if (silencioso && DADOS && !novo) return;            // ainda não chegou
     if (!DADOS) { try { await nuvemSync(true); } catch(_){} }
     prepara(d);
+    if (RESUMO) { enviaResumo(); return; }
     if (silencioso && novo) { toast("Dados atualizados (" + d.atualizado.slice(11,16) + ")"); if ($("app").classList.contains("modoFat")) carregaFat(true); }
     $("setup").style.display="none"; $("app").style.display="flex"; $("bar").style.display = $("app").classList.contains("modoFat") ? "none" : "block"; $("err").textContent="";
     $("upd").textContent = "dados " + d.atualizado.slice(8,10) + "/" + d.atualizado.slice(5,7) + " " + d.atualizado.slice(11,16);
@@ -1438,7 +1441,16 @@ async function load(silencioso){
     $("err").textContent = "Sem ligação. (" + e.message + ")";
   }
 }
-load();
+function enviaResumo(){
+  // a encomenda que vem a seguir (depois das 19h do dia da encomenda passa para a próxima)
+  enc = ENCS[ENCS.length-1];
+  const linhas = artsEnc().map(calcula);
+  const pedir = linhas.filter(l=>l.vol>0).flatMap(divide);
+  const r = {tipo:"resumoEnc", enc, vol: pedir.reduce((s,l)=>s+l.vol,0), eur: pedir.reduce((s,l)=>s+valor(l),0), n: pedir.length,
+             feita: !!(est.feita && est.feita[enc]), dados: DADOS.atualizado};
+  try { parent.postMessage(r, location.origin); } catch(e){}
+}
+if (RESUMO) { window.tic = () => {}; load(); } else load();
 </script>
 </body>
 </html>

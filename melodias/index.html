@@ -153,7 +153,7 @@ footer{display:flex;justify-content:center;margin-top:4px}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .tile{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:16px 14px;min-height:124px;display:flex;flex-direction:column;justify-content:space-between;text-decoration:none;color:var(--ink);transition:transform .08s}
 .tile:active{transform:scale(.97)}
-.tile .ic{font-size:30px;line-height:1}.tile .t{font:700 17px var(--display);margin-top:10px}.tile .s{font:500 12.5px var(--mono);color:var(--muted);margin-top:4px;min-height:1.3em}
+.tile .ic{font-size:30px;line-height:1}.tile .t{font:700 17px var(--display);margin-top:10px}.tile .s{font:500 12.5px var(--mono);color:var(--muted);margin-top:4px;min-height:1.3em}.tile .s2{margin-top:2px;color:var(--ink);opacity:.85}.tile .s2:empty{display:none}
 @media (min-width:700px){.g{grid-template-columns:repeat(4,1fr)}}
 
 .logo{display:block;height:auto;max-height:34px;max-width:100%;margin-bottom:6px}
@@ -177,8 +177,8 @@ footer{display:flex;justify-content:center;margin-top:4px}
 </header>
 <nav class="g">
   <a class="tile" href="vendas/"><div class="ic">📊</div><div><div class="t">Vendas</div><div class="s" id="sV"></div></div></a>
-  <a class="tile" href="encomenda/"><div class="ic">🚬</div><div><div class="t">Encomenda de tabaco</div><div class="s" id="sE"></div></div></a>
-  <a class="tile" href="https://claude.ai/artifact/XjzvXvkZb8q7uonN9ARh16"><div class="ic">🧾</div><div><div class="t">Fecho de caixa</div><div class="s" id="sF"></div></div></a>
+  <a class="tile" href="encomenda/"><div class="ic">🚬</div><div><div class="t">Encomenda de tabaco</div><div class="s" id="sE"></div><div class="s s2" id="sE2"></div></div></a>
+  <a class="tile" href="https://claude.ai/artifact/XjzvXvkZb8q7uonN9ARh16"><div class="ic">🧾</div><div><div class="t">Fecho de caixa</div><div class="s" id="sF"></div><div class="s s2" id="sF2"></div></div></a>
   <a class="tile" href="precos/"><div class="ic">🏷️</div><div><div class="t">Rever preços</div><div class="s" id="sP">Artigos não tabaco</div></div></a>
 </nav>
 </div>
@@ -221,11 +221,30 @@ async function load() {
   try {
     const f = await get("fechos.json");
     const l = (f && f.fechos) || [];
-    if (l.length) { const u = l.map(x => x.d).sort().pop(); const [y, m, dd] = u.split("-").map(Number); const dt = new Date(y, m - 1, dd);
-      $("sF").textContent = `Último: ${DS[dt.getDay()]} ${String(dd).padStart(2,"0")}/${String(m).padStart(2,"0")}`; }
+    if (l.length) { const f0 = l.slice().sort((a, b) => a.d.localeCompare(b.d)).pop(); const [y, m, dd] = f0.d.split("-").map(Number); const dt = new Date(y, m - 1, dd);
+      $("sF").textContent = `Último: ${DS[dt.getDay()]} ${String(dd).padStart(2,"0")}/${String(m).padStart(2,"0")}`;
+      $("sF2").innerHTML = `Vendas ${eur0.format(f0.diaria || 0)}<br>Raspadinhas ${eur0.format(f0.raspValor || 0)}<br>Jogos ${eur0.format(f0.vendasSC || 0)}`; }
   } catch (e) {}
 }
-poeData(); load();
+// previsto da próxima encomenda: a página da encomenda calcula numa janela escondida (modo resumo, não grava nada)
+let encFr = null;
+function previstoEnc() {
+  if (!localStorage.getItem(KEY)) return;
+  if (encFr) encFr.remove();
+  encFr = document.createElement("iframe");
+  encFr.src = "encomenda/?resumo=1&t=" + Date.now();
+  encFr.style.cssText = "position:absolute;width:1px;height:1px;border:0;opacity:0;pointer-events:none;left:-9999px";
+  encFr.setAttribute("aria-hidden", "true"); encFr.tabIndex = -1;
+  document.body.appendChild(encFr);
+}
+window.addEventListener("message", ev => {
+  if (ev.origin !== location.origin || !ev.data || ev.data.tipo !== "resumoEnc") return;
+  const r = ev.data;
+  $("sE2").textContent = r.feita ? "✓ já feita" : `≈ ${eur0.format(r.eur)} · ${r.vol} vol`;
+  if (encFr) { encFr.remove(); encFr = null; }
+});
+poeData(); load(); previstoEnc();
+setInterval(previstoEnc, 600000);
 setInterval(poeData, 60000); setInterval(load, 300000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { poeData(); load(); } });
 </script>
