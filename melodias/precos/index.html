@@ -11,6 +11,8 @@
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="icon" type="image/png" href="../icon-192.png">
 <title>Melodias · Rever preços</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 :root{
@@ -83,6 +85,34 @@ header{display:flex;align-items:flex-start;justify-content:space-between;gap:12p
 #setup input{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:15px var(--body);margin-bottom:8px}
 .err{color:var(--bad);font-size:13px}
 details{font-size:13px;color:var(--muted)}
+.kpis{grid-template-columns:repeat(4,1fr)}
+.kpi .v{font-size:19px}
+.it{cursor:pointer}
+.it.op{background:color-mix(in srgb,var(--accent) 6%,var(--paper))}
+.ed{grid-column:1/-1;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line);cursor:default}
+.ed label{font-size:12px;color:var(--muted)}
+.pn{display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap}
+.pn input{width:110px;padding:9px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 19px var(--mono)}
+.calc{font-size:13px;margin-top:6px}
+.sw{display:flex;align-items:center;gap:9px;margin-top:10px;font-size:13.5px;cursor:pointer;user-select:none}
+.sw i{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;flex-shrink:0;transition:background .15s}
+.sw i:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on i{background:var(--accent)}.sw.on i:after{left:19px}
+.ped{font-size:13px;margin-top:6px;color:var(--accent)}
+.mud{background:var(--paper);border:1px solid var(--accent);border-radius:12px;overflow:hidden}
+.mudH{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;cursor:pointer}
+.mudH b{font:700 16px var(--display)}
+.mudH small{color:var(--muted);font-size:12.5px}
+.ml{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px}
+.ml .bx{width:22px;height:22px;border-radius:6px;border:2px solid var(--good);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;background:none;padding:0}
+.ml .bx.v{background:var(--good)}
+.ml .t{flex:1;min-width:0}
+.ml .t small{display:block;color:var(--muted);font:12px var(--mono)}
+.ml.done .t>span{text-decoration:line-through;color:var(--muted)}
+.ml .x{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+.ok{color:var(--good);font-weight:600}
+.nuvem{font:12px var(--mono);color:var(--muted)}.nuvem.mau{color:var(--warn)}
+.tag.fx{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
 details summary{cursor:pointer;color:var(--accent);font-weight:600}
 </style>
 </head>
@@ -98,6 +128,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600}
   <div class="hdr-c">
     <div class="hdr-r"><button class="btn" id="refresh">↻</button><button class="btn theme" id="theme">Tema</button></div>
     <div class="upd" id="upd"></div>
+    <div class="nuvem" id="nuvem"></div>
   </div>
 </header>
 
@@ -111,10 +142,15 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600}
 <div id="app" style="display:none;flex-direction:column;gap:12px">
   <div class="kpis">
     <button class="kpi on" data-f="rever" style="--c:var(--bad)"><div class="k">A rever</div><div class="v" id="kR">–</div></button>
+    <button class="kpi" data-f="fixo" style="--c:var(--muted)"><div class="k">Preço fixo</div><div class="v" id="kF">–</div></button>
     <button class="kpi" data-f="semcusto" style="--c:var(--warn)"><div class="k">Sem custo</div><div class="v" id="kS">–</div></button>
     <button class="kpi" data-f="todos" style="--c:var(--accent)"><div class="k">Todos</div><div class="v" id="kT">–</div></button>
   </div>
   <p class="nota" id="nota"></p>
+  <div class="mud" id="mud" style="display:none">
+    <div class="mudH" id="mudH"><div><b>Preços a mudar no Sage</b> <small id="mudN"></small></div><div style="display:flex;gap:6px;align-items:center"><button class="btn" id="pdf">PDF</button><span id="mudSeta">▾</span></div></div>
+    <div id="mudL"></div>
+  </div>
   <div class="ctl">
     <input id="q" type="search" placeholder="Procurar artigo…">
     <select id="fam"><option value="">Todas as famílias</option></select>
@@ -128,17 +164,19 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600}
   <details>
     <summary>Como é feita esta lista</summary>
     <p>Os artigos com preço da loja (sem tabaco, jornais, revistas, consignação, selos e carregamentos) que tiveram vendas nos últimos 90 dias, tirados do Sage pelo PC da loja uma vez por dia, depois da meia-noite.</p>
-    <p>Os preços de venda aparecem sem IVA, como ficam no Sage.<br><b>Margem</b> = (preço médio de venda − último custo) ÷ preço médio de venda. Sem último custo, usa o custo médio das vendas.<br>
-    <b>Prejuízo</b>: o último custo é igual ou maior do que o preço a que se vendeu.<br>
+    <p>O <b>preço</b> é o preço de venda atual no Sage, com IVA, como na etiqueta.<br><b>Margem</b> = (preço sem IVA − último custo sem IVA) ÷ preço sem IVA.<br>
+    <b>Prejuízo</b>: o último custo é igual ou maior do que o preço de venda.<br>
     <b>Margem baixa</b>: menos de 25%.<br>
-    <b>Custo subiu</b>: o último custo está mais de 5% acima do custo das vendas do período, ou seja, o fornecedor aumentou e o preço pode ter ficado para trás.<br>
-    <b>Sem custo</b>: o Sage não tem custo para o artigo, por isso não dá para saber a margem.</p>
+    <b>Custo subiu</b>: o último custo está mais de 5% acima do custo das vendas do período (o fornecedor aumentou). Só entra na lista a rever se a margem tiver ficado abaixo de 35%.<br>
+    <b>Sem custo</b>: o Sage não tem custo para o artigo, por isso não dá para saber a margem.<br>
+    <b>Preço fixo</b>: artigos marcados por vocês como de preço do fornecedor. Saem da lista a rever.<br>
+    <b>Preços a mudar</b>: os preços novos que puseram na lista. A lista é partilhada (telemóvel e PC da loja). Cada manhã, a página confirma sozinha os que já estão mudados no Sage.</p>
   </details>
 </div>
 </div>
 
 <script>
-const REPO = "LDinisPT/melodias-dados", KEY = "melodias_token";
+const REPO = "LDinisPT/melodias-dados", KEY = "melodias_token", ALT = "precos-alteracoes.json";
 const $ = id => document.getElementById(id);
 const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const eur0 = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -146,7 +184,8 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const MIN_MG = 0.25;
 // preço fixo ou à consignação: não há preço a rever
 const FORA = new Set(["Revista", "Jornais", "VASP Novos Produtos", "Consignação", "Cartões Telefónicos", "Selos", "Serviços"]);
-let ART = [], filtro = "rever", ordem = "vendas", mostrar = 60;
+let DADOS = null, ART = [], filtro = "rever", ordem = "vendas", mostrar = 60, aberto = null, mudAberta = true;
+let ALTD = { pedidos: [], fixos: {}, familias: {} }, altSha = null;
 
 try { const th = localStorage.getItem("melodias_theme"); if (th) document.documentElement.setAttribute("data-theme", th); } catch (e) {}
 $("theme").onclick = () => {
@@ -156,26 +195,100 @@ $("theme").onclick = () => {
   try { localStorage.setItem("melodias_theme", nx); } catch (e) {}
 };
 const getTok = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+const b64e = t => btoa(unescape(encodeURIComponent(t)));
+const b64d = t => decodeURIComponent(escape(atob(t.replace(/\n/g, ""))));
+const r2 = v => Math.round(v * 100) / 100;
+const ivaDe = (pvp, pvs) => { if (!(pvp > 0 && pvs > 0)) return 1.23; const t = pvp / pvs; return [1.06, 1.13, 1.23].reduce((a, b) => Math.abs(b - t) < Math.abs(a - t) ? b : a); };
+const hoje = () => new Date().toISOString().slice(0, 10);
+const ddmm = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "—";
 
+// ---------- lista partilhada (GitHub: precos-alteracoes.json) ----------
+function nuvem(txt, mau) { $("nuvem").textContent = txt; $("nuvem").className = "nuvem" + (mau ? " mau" : ""); }
+async function altLe() {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${ALT}?t=${Date.now()}`, { headers: { Authorization: `Bearer ${getTok()}`, Accept: "application/vnd.github+json" }, cache: "no-store" });
+  if (r.status === 404) { altSha = null; return { pedidos: [], fixos: {}, familias: {} }; }
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const j = await r.json(); altSha = j.sha;
+  const d = JSON.parse(b64d(j.content));
+  return { pedidos: d.pedidos || [], fixos: d.fixos || {}, familias: d.familias || {} };
+}
+// cada alteração é aplicada por cima do que está na nuvem nesse momento (não se perdem alterações de outro aparelho)
+async function altMuda(fn, msg) {
+  fn(ALTD); desenha();
+  nuvem("☁ a gravar…");
+  for (let t = 0; t < 3; t++) {
+    try {
+      const rem = await altLe(); fn(rem);
+      const body = { message: msg, content: b64e(JSON.stringify(rem, null, 1)) };
+      if (altSha) body.sha = altSha;
+      const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${ALT}`, { method: "PUT", headers: { Authorization: `Bearer ${getTok()}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (r.status === 409 || r.status === 422) continue;
+      if (r.status === 401 || r.status === 403) { nuvem("⚠ a chave não pode gravar", true); return; }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      ALTD = rem; desenha();
+      nuvem("☁ gravado " + new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" }));
+      return;
+    } catch (e) { if (t === 2) { nuvem("⚠ não gravou — tenta de novo", true); return; } }
+  }
+  nuvem("⚠ não gravou — tenta de novo", true);
+}
+const pedidoDe = id => ALTD.pedidos.find(p => p.id === id && !p.feito);
+const ehFixo = a => !!(ALTD.fixos[a.id] || ALTD.familias[a.familia]);
+
+// ---------- dados ----------
 function prepara(d) {
   return (d.vendidos || []).filter(r => r[3] > 0 && r[4] > 0 && !FORA.has(r[2])).map(r => {
-    const [id, artigo, familia, qtd, rec, cus, ult, stock, cU] = r;
-    const pm = rec / qtd, cm = cus / qtd;
-    const custo = cU > 0 ? cU : (cm > 0 ? cm : 0);
-    const mg = custo > 0 ? (pm - custo) / pm : null;
+    const [id, artigo, familia, qtd, rec, cus, ult, stock, cU, pvp0, pvs0, cus0] = r;
+    const pvs = pvs0 > 0 ? pvs0 : rec / qtd;
+    const iva = ivaDe(pvp0, pvs0);
+    const pvp = pvp0 > 0 ? pvp0 : r2(pvs * iva);
+    const cmS = cus / qtd / iva;                       // custo médio das vendas, sem IVA
+    const custo = cus0 > 0 ? cus0 : cU > 0 ? cU / iva : cmS > 0 ? cmS : 0;
+    const mg = custo > 0 ? (pvs - custo) / pvs : null;
     const t = [];
     if (custo === 0) t.push(["nul", "Sem custo"]);
-    else if (custo >= pm) t.push(["bad", "Prejuízo"]);
+    else if (custo >= pvs) t.push(["bad", "Prejuízo"]);
     else if (mg < MIN_MG) t.push(["warn", "Margem baixa"]);
-    if (cU > 0 && cm > 0 && cU > cm * 1.05 && cU - cm >= 0.05) t.push(["warn", "Custo subiu"]);
-    const rever = t.some(x => x[1] !== "Sem custo");
-    return { id, artigo, familia: familia || "Sem família", qtd, rec, pm, cm, cU, custo, mg, ult, stock, t, rever, semcusto: custo === 0 };
+    if (custo > 0 && cmS > 0 && custo > cmS * 1.05 && custo - cmS >= 0.04) t.push(["warn", "Custo subiu"]);
+    return { id, artigo, familia: familia || "Sem família", qtd, rec, pvp, pvs, iva, custo, cmS, mg, ult, stock, t, semcusto: custo === 0 };
   });
+}
+const precisa = a => a.t.some(x => x[1] === "Prejuízo" || x[1] === "Margem baixa") || (a.t.some(x => x[1] === "Custo subiu") && a.mg != null && a.mg < 0.35);
+
+function linhaEd(a) {
+  const fx = ehFixo(a), famFx = !!ALTD.familias[a.familia], p = pedidoDe(a.id);
+  let h = `<div class="ed" onclick="event.stopPropagation()">`;
+  if (fx) h += `<div class="nota">Preço marcado pelo fornecedor: não entra na lista a rever.</div>`;
+  else {
+    h += `<label>Preço novo (com IVA ${Math.round((a.iva - 1) * 100)}%, como na etiqueta)</label>
+      <div class="pn"><input id="pn" type="number" inputmode="decimal" step="0.05" min="0" value="${p ? p.para.toFixed(2) : ""}" placeholder="${a.pvp.toFixed(2)}"><span>€</span>
+      <button class="btn primary" id="pnOk">${p ? "Mudar pedido" : "Pôr na lista"}</button></div>
+      <div class="calc" id="calc"></div>`;
+    if (p) h += `<div class="ped">Na lista: ${eur.format(p.de)} → <b>${eur.format(p.para)}</b> (${ddmm(p.quando)}) · <a href="#" id="pnDel">tirar da lista</a></div>`;
+  }
+  h += `<div class="sw${ALTD.fixos[a.id] || famFx ? " on" : ""}" id="swA"><i></i><span>Preço fixo (não podemos mudar)</span></div>
+    <div class="sw${famFx ? " on" : ""}" id="swF"><i></i><span>Toda a família ${esc(a.familia)} é de preço fixo</span></div></div>`;
+  return h;
+}
+function calc(a) {
+  const v = parseFloat(($("pn").value || "").replace(",", "."));
+  if (!(v > 0)) { $("calc").innerHTML = a.custo > 0 ? `Para 30% de margem: <b>${eur.format(Math.ceil(a.custo / 0.7 * a.iva * 20) / 20)}</b> · para 40%: <b>${eur.format(Math.ceil(a.custo / 0.6 * a.iva * 20) / 20)}</b>` : ""; return; }
+  const s = v / a.iva;
+  if (!(a.custo > 0)) { $("calc").textContent = `Sem IVA ${eur.format(s)} · sem custo no Sage, não dá para calcular a margem`; return; }
+  const m = (s - a.custo) / s, cls = m < 0 ? "bad" : m < MIN_MG ? "warn" : "good";
+  $("calc").innerHTML = `Sem IVA ${eur.format(s)} · margem <b class="mg ${cls}" style="font-size:14px">${Math.round(m * 100)}%</b> · ganha ${eur.format(s - a.custo)} por unidade`;
 }
 
 function desenha() {
+  if (!DADOS) return;
+  ART.forEach(a => { a.fixo = ehFixo(a); a.rever = !a.fixo && precisa(a); });
+  $("kR").textContent = ART.filter(a => a.rever).length;
+  $("kF").textContent = ART.filter(a => a.fixo).length;
+  $("kS").textContent = ART.filter(a => a.semcusto && !a.fixo).length;
+  $("kT").textContent = ART.length;
+  desenhaMud();
   const q = $("q").value.trim().toLowerCase(), fam = $("fam").value;
-  let l = ART.filter(a => filtro === "todos" || (filtro === "rever" ? a.rever : a.semcusto));
+  let l = ART.filter(a => filtro === "todos" || (filtro === "rever" ? a.rever : filtro === "fixo" ? a.fixo : a.semcusto && !a.fixo));
   if (fam) l = l.filter(a => a.familia === fam);
   if (q) l = l.filter(a => a.artigo.toLowerCase().includes(q) || String(a.id).includes(q));
   if (ordem === "vendas") l.sort((a, b) => b.rec - a.rec);
@@ -184,49 +297,124 @@ function desenha() {
   const tot = l.length;
   if (!tot) { $("lista").innerHTML = `<div class="vazio">Nenhum artigo${q || fam ? " com este filtro" : ""}.</div>`; return; }
   let h = l.slice(0, mostrar).map(a => {
-    const cls = a.mg == null ? "nul" : a.mg < 0 || a.custo >= a.pm ? "bad" : a.mg < MIN_MG ? "warn" : "good";
-    const mgTxt = a.mg == null ? "—" : Math.round(a.mg * 100) + "%";
-    const custoTxt = a.cU > 0 ? `custo <b>${eur.format(a.cU)}</b>` : a.cm > 0 ? `custo médio <b>${eur.format(a.cm)}</b>` : "sem custo";
-    const subiu = a.t.some(x => x[1] === "Custo subiu") ? ` (era ${eur.format(a.cm)})` : "";
-    return `<div class="it"><div class="nm">${a.t.map(x => `<span class="tag ${x[0]}">${x[1]}</span>`).join("")}${esc(a.artigo)}</div>
-      <div class="mg ${cls}">${mgTxt}</div>
-      <div class="sub">vende a <b>${eur.format(a.pm)}</b> · ${custoTxt}${subiu}</div>
-      <div class="sub">${esc(a.familia)} · ${a.qtd} vendidos (${eur0.format(a.rec)}) · stock ${a.stock} · última ${a.ult ? a.ult.slice(8, 10) + "/" + a.ult.slice(5, 7) : "—"}</div></div>`;
+    const cls = a.mg == null ? "nul" : a.custo >= a.pvs ? "bad" : a.mg < MIN_MG ? "warn" : "good";
+    const tags = (a.fixo ? [["fx", "Preço fixo"]] : a.t).map(x => `<span class="tag ${x[0]}">${x[1]}</span>`).join("") + (pedidoDe(a.id) ? `<span class="tag fx">Na lista</span>` : "");
+    const subiu = a.t.some(x => x[1] === "Custo subiu") ? ` (era ${eur.format(a.cmS)})` : "";
+    return `<div class="it${aberto === a.id ? " op" : ""}" data-id="${esc(a.id)}"><div class="nm">${tags}${esc(a.artigo)}</div>
+      <div class="mg ${a.fixo ? "nul" : cls}">${a.mg == null ? "—" : Math.round(a.mg * 100) + "%"}</div>
+      <div class="sub">preço <b>${eur.format(a.pvp)}</b> · custo ${a.custo > 0 ? `<b>${eur.format(a.custo)}</b> s/IVA${subiu}` : "—"}</div>
+      <div class="sub">${esc(a.familia)} · ${a.qtd} vendidos (${eur0.format(a.rec)}) · stock ${a.stock} · última ${ddmm(a.ult)}</div>
+      ${aberto === a.id ? linhaEd(a) : ""}</div>`;
   }).join("");
   if (tot > mostrar) h += `<button class="mais" id="mais">Mostrar mais (${tot - mostrar} de ${tot})</button>`;
   $("lista").innerHTML = h;
   if ($("mais")) $("mais").onclick = () => { mostrar += 100; desenha(); };
+  document.querySelectorAll(".it").forEach(el => el.onclick = () => { aberto = aberto === el.dataset.id ? null : el.dataset.id; desenha(); });
+  const a = ART.find(x => x.id === aberto);
+  if (a && document.querySelector(".it.op")) ligaEd(a);
 }
+function ligaEd(a) {
+  if ($("pn")) {
+    $("pn").oninput = () => calc(a); calc(a);
+    $("pnOk").onclick = () => {
+      const v = r2(parseFloat(($("pn").value || "").replace(",", ".")));
+      if (!(v > 0)) { $("pn").focus(); return; }
+      if (Math.abs(v - a.pvp) < 0.005) { $("calc").textContent = "É o preço que já está no Sage."; return; }
+      altMuda(d => {
+        d.pedidos = d.pedidos.filter(p => !(p.id === a.id && !p.feito));
+        d.pedidos.unshift({ id: a.id, artigo: a.artigo, familia: a.familia, de: r2(a.pvp), para: v, quando: hoje(), feito: false });
+      }, `preço a mudar: ${a.artigo} ${a.pvp} -> ${v}`);
+      aberto = null;
+    };
+    if ($("pnDel")) $("pnDel").onclick = e => { e.preventDefault(); altMuda(d => { d.pedidos = d.pedidos.filter(p => !(p.id === a.id && !p.feito)); }, `tirar da lista: ${a.artigo}`); };
+  }
+  $("swA").onclick = () => {
+    if (ALTD.familias[a.familia]) { $("swA").querySelector("span").textContent = "A família inteira está marcada: desliga a de baixo"; return; }
+    const on = !ALTD.fixos[a.id];
+    altMuda(d => { if (on) d.fixos[a.id] = a.artigo; else delete d.fixos[a.id]; }, `${on ? "preço fixo" : "tira preço fixo"}: ${a.artigo}`);
+  };
+  $("swF").onclick = () => {
+    const on = !ALTD.familias[a.familia];
+    altMuda(d => { if (on) d.familias[a.familia] = true; else delete d.familias[a.familia]; }, `${on ? "família de preço fixo" : "tira família de preço fixo"}: ${a.familia}`);
+  };
+}
+
+function desenhaMud() {
+  const ab = ALTD.pedidos.filter(p => !p.feito), ft = ALTD.pedidos.filter(p => p.feito && p.feitoEm && (Date.now() - new Date(p.feitoEm)) < 7 * 864e5);
+  if (!ab.length && !ft.length) { $("mud").style.display = "none"; return; }
+  $("mud").style.display = "block";
+  $("mudN").textContent = ab.length ? `${ab.length} por fazer` : "tudo feito";
+  $("mudSeta").textContent = mudAberta ? "▴" : "▾";
+  if (!mudAberta) { $("mudL").innerHTML = ""; return; }
+  $("mudL").innerHTML = ab.concat(ft).map(p => {
+    const i = ALTD.pedidos.indexOf(p);
+    const est = p.feito ? (p.auto ? `<span class="ok">✓ já está no Sage</span>` : `marcado como feito ${ddmm(p.feitoEm)}`) : `pedido ${ddmm(p.quando)}`;
+    return `<div class="ml${p.feito ? " done" : ""}"><button class="bx${p.feito ? " v" : ""}" data-i="${i}" aria-label="Feito">${p.feito ? "✓" : ""}</button>
+      <div class="t"><span>${esc(p.artigo)}</span><small>${eur.format(p.de)} → <b>${eur.format(p.para)}</b> · ${est}</small></div>
+      ${p.feito ? "" : `<button class="x" data-x="${i}" aria-label="Tirar da lista">×</button>`}</div>`;
+  }).join("");
+  document.querySelectorAll(".ml .bx").forEach(b => b.onclick = () => {
+    const p = ALTD.pedidos[+b.dataset.i], k = p.id + p.quando + p.para, on = !p.feito;
+    altMuda(d => { const q = d.pedidos.find(x => x.id + x.quando + x.para === k); if (q) { q.feito = on; q.feitoEm = on ? hoje() : null; q.auto = false; } }, `${on ? "feito" : "por fazer"}: ${p.artigo}`);
+  });
+  document.querySelectorAll(".ml .x").forEach(b => b.onclick = () => {
+    const p = ALTD.pedidos[+b.dataset.x], k = p.id + p.quando + p.para;
+    altMuda(d => { d.pedidos = d.pedidos.filter(x => x.id + x.quando + x.para !== k); }, `tirar da lista: ${p.artigo}`);
+  });
+}
+// confirma sozinho: se o preço atual no Sage já é o pedido, fica feito
+function confirmaSage() {
+  if (!DADOS || !DADOS.v) return;
+  const pv = {}; ART.forEach(a => pv[a.id] = a.pvp);
+  const ok = ALTD.pedidos.filter(p => !p.feito && pv[p.id] != null && Math.abs(pv[p.id] - p.para) < 0.005);
+  if (!ok.length) return;
+  const ks = new Set(ok.map(p => p.id + p.quando + p.para));
+  altMuda(d => d.pedidos.forEach(q => { if (!q.feito && ks.has(q.id + q.quando + q.para)) { q.feito = true; q.auto = true; q.feitoEm = hoje(); } }), "preços confirmados no Sage");
+}
+
+$("mudH").onclick = e => { if (e.target.id === "pdf") return; mudAberta = !mudAberta; desenhaMud(); };
+$("pdf").onclick = () => {
+  const ab = ALTD.pedidos.filter(p => !p.feito);
+  if (!ab.length || !window.jspdf) return;
+  const { jsPDF } = window.jspdf, d = new jsPDF({ unit: "mm", format: "a4" });
+  d.setFont("helvetica", "bold"); d.setFontSize(16); d.text("Preços a mudar no Sage", 15, 18);
+  d.setFont("helvetica", "normal"); d.setFontSize(10); d.text("Melodias do Mar · " + new Date().toLocaleDateString("pt-PT"), 15, 25);
+  d.autoTable({ startY: 31, head: [["Artigo", "Código", "Família", "Preço atual", "Preço novo", "Feito"]],
+    body: ab.map(p => [p.artigo, p.id, p.familia || "", eur.format(p.de), eur.format(p.para), ""]),
+    styles: { fontSize: 10, cellPadding: 2.5 }, headStyles: { fillColor: [12, 110, 122] },
+    columnStyles: { 3: { halign: "right" }, 4: { halign: "right", fontStyle: "bold" }, 5: { cellWidth: 16 } } });
+  d.save("precos-a-mudar-" + hoje() + ".pdf");
+};
 
 async function carrega() {
   const tok = getTok();
   if (!tok) { $("setup").style.display = "block"; $("app").style.display = "none"; return; }
   $("upd").textContent = "a carregar…";
   try {
-    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/precos.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    const [r, alt] = await Promise.all([
+      fetch(`https://api.github.com/repos/${REPO}/contents/precos.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" }),
+      altLe().catch(() => null)]);
+    if (alt) ALTD = alt;
     if (r.status === 401 || r.status === 403) { $("setup").style.display = "block"; $("setupErr").textContent = "A chave não foi aceite. Cole outra."; return; }
-    if (r.status === 404) { $("upd").textContent = "ainda sem dados"; $("app").style.display = "flex"; $("lista").innerHTML = `<div class="vazio">O PC da loja ainda não enviou a lista. Aparece aqui uns minutos depois de o programa da loja correr.</div>`; return; }
-    const d = await r.json();
-    ART = prepara(d);
-    const at = d.atualizado || "";
+    if (r.status === 404) { $("upd").textContent = "ainda sem dados"; $("app").style.display = "flex"; $("lista").innerHTML = `<div class="vazio">O PC da loja ainda não enviou a lista.</div>`; return; }
+    DADOS = await r.json();
+    ART = prepara(DADOS);
+    const at = DADOS.atualizado || "";
     const dt = at ? new Date(at.replace(" ", "T")) : null;
     const velho = dt && (Date.now() - dt) > 36 * 3600e3;
-    $("upd").textContent = at ? `atualizado ${at.slice(8, 10)}/${at.slice(5, 7)} ${at.slice(11, 16)}` : "";
+    $("upd").textContent = at ? `atualizado ${ddmm(at)} ${at.slice(11, 16)}` : "";
     $("upd").className = "upd" + (velho ? " velho" : "");
-    $("kR").textContent = ART.filter(a => a.rever).length;
-    $("kS").textContent = ART.filter(a => a.semcusto).length;
-    $("kT").textContent = ART.length;
     const fams = [...new Set(ART.map(a => a.familia))].sort((a, b) => a.localeCompare(b, "pt"));
     const sel = $("fam").value;
     $("fam").innerHTML = `<option value="">Todas as famílias</option>` + fams.map(f => `<option${f === sel ? " selected" : ""}>${esc(f)}</option>`).join("");
     $("nota").textContent = velho ? "Atenção: a lista tem mais de um dia. Confirma que o PC da loja está ligado." : "";
     $("setup").style.display = "none"; $("app").style.display = "flex";
-    desenha();
+    desenha(); confirmaSage();
   } catch (e) { $("upd").textContent = "sem ligação"; }
 }
 
 document.querySelectorAll(".kpi").forEach(b => b.onclick = () => {
-  filtro = b.dataset.f; mostrar = 60;
+  filtro = b.dataset.f; mostrar = 60; aberto = null;
   document.querySelectorAll(".kpi").forEach(x => x.classList.toggle("on", x === b)); desenha();
 });
 document.querySelectorAll("#ord button").forEach(b => b.onclick = () => {
@@ -236,7 +424,7 @@ $("q").oninput = () => { mostrar = 60; desenha(); };
 $("fam").onchange = () => { mostrar = 60; desenha(); };
 $("refresh").onclick = carrega;
 $("save").onclick = () => { const v = $("tok").value.trim(); if (!v) return; try { localStorage.setItem(KEY, v); } catch (e) {} $("setupErr").textContent = ""; carrega(); };
-document.addEventListener("visibilitychange", () => { if (!document.hidden) carrega(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !aberto) carrega(); });
 carrega();
 </script>
 </body>
