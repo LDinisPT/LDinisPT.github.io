@@ -292,7 +292,15 @@ footer{display:flex;justify-content:center;margin-top:4px}
       <div class="kpi"><div class="k" id="fR2k">Mês</div><div class="v" id="fR2">—</div></div>
     </div>
     <div id="fRdet" style="margin-top:10px"></div>
-    <div class="note">Margem da loja (Sage) + comissões dos jogos (10% raspadinhas, ~5,4% outros) + serviços − custos fixos (~13 430 €/mês). É uma estimativa.</div>
+    <div class="note">Margem da loja (Sage; revistas e jornais com a margem real da VASP) + comissões dos jogos (10% raspadinhas, ~5,4% outros) + serviços − custos fixos (~13 430 €/mês). É uma estimativa.</div>
+  </section>
+  <section class="card" id="cCard" hidden><h2>Resultado real (contabilidade)</h2>
+    <div class="kpis" style="grid-template-columns:1fr 1fr">
+      <div class="kpi"><div class="k" id="cK1"></div><div class="v" id="cV1">—</div></div>
+      <div class="kpi"><div class="k">Estimativa do painel · este mês</div><div class="v" id="cV2">—</div></div>
+    </div>
+    <div id="cDet" style="margin-top:10px"></div>
+    <div class="note" id="cNota"></div>
   </section>
   <section class="card"><h2 id="fJt">Jogos</h2><div id="fJ"></div></section>
   <section class="card"><h2>Payshop e depósitos</h2><div id="fP"></div></section>
@@ -751,6 +759,38 @@ async function loadFechos() {
     window._fechos = await r.json();
     renderFechos(); renderNoite();
   } catch (e) {}
+  try {
+    const r2 = await fetch(`https://api.github.com/repos/${REPO}/contents/contabilidade.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (r2.ok) { window._conta = await r2.json(); renderConta(); }
+  } catch (e) {}
+}
+// ---- Resultado real da contabilidade (contabilidade.json, mapa da CGL) ----
+function renderConta() {
+  const C = window._conta; if (!C || !arr(C.periodos).length) return;
+  const p = C.periodos[0], m = p.meses || 1, pm = v => v / m;
+  $("cCard").hidden = false;
+  $("cK1").textContent = p.nome + " · por mês";
+  $("cV1").textContent = sinal(pm(p.resultado)); $("cV1").className = "v " + clsV(p.resultado);
+  const ln = (n, sub, v, c) => `<div class="ln"><span>${n}${sub ? `<small>${sub}</small>` : ""}</span><b class="${c || ""}">${v}</b></div>`;
+  const mg = p.vendas - p.cmv;
+  $("cDet").innerHTML =
+    ln("Margem das vendas", `${(mg / p.vendas * 100).toFixed(1).replace(".", ",")}% de ${eur0.format(pm(p.vendas))}/mês`, sinal(pm(mg)), "pos") +
+    ln("Serviços e comissões", "jogos, Payshop, CTT…", sinal(pm(p.servicos)), "pos") +
+    ln("Pessoal", "ordenados, subsídios e TSU", sinal(-pm(p.pessoal)), "neg") +
+    ln("Despesas gerais", `inclui renda ${eur0.format(pm(p.rendas || 0))}/mês`, sinal(-pm(p.fse)), "neg") +
+    ln("Amortizações, juros e outros", "", sinal(-pm(p.amort + p.fin + (p.outros || 0))), "neg") +
+    arr(C.periodos).slice(1).map(q => ln(q.nome, "resultado do período", sinal(q.resultado) + ` <small style="display:inline">(${sinal(q.resultado / (q.meses || 1))}/mês)</small>`, clsV(q.resultado))).join("");
+  const F = window._fechos;
+  if (F && arr(F.fechos).length) {
+    const lst = arr(F.fechos).slice().sort((a, b) => a.d < b.d ? -1 : 1), mesK = lst[lst.length - 1].d.slice(0, 7);
+    const doMes = lst.filter(f => f.d.slice(0, 7) === mesK), dm = new Date(mesK.slice(0, 4), mesK.slice(5, 7), 0).getDate();
+    const md = {}; arr((window._ult || {}).margem_dias).forEach(x => md[x.d] = x.pct);
+    const mP = ((window._ult || {}).mes || {}).margem_pct || 10;
+    const tot = doMes.reduce((a, f) => a + resFecho(f, md[f.d] !== undefined ? md[f.d] : mP), 0);
+    const est = tot / doMes.length * dm;
+    $("cV2").textContent = sinal(est); $("cV2").className = "v " + clsV(est);
+  }
+  $("cNota").textContent = `Fonte: ${C.fonte}, de ${String(C.data_mapa || "").split("-").reverse().join("/")}. É o resultado real, depois do inventário e de todas as faturas. A estimativa do painel é a média dos fechos deste mês × dias do mês. Se a diferença for grande, a estimativa está otimista.`;
 }
 function renderFechos() {
   const F = window._fechos; if (!F || !arr(F.fechos).length) return;
