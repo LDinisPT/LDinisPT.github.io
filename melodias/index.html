@@ -179,7 +179,7 @@ footer{display:flex;justify-content:center;margin-top:4px}
   <a class="tile" href="vendas/"><div class="ic">📊</div><div><div class="t">Vendas</div><div class="s" id="sV"></div></div></a>
   <a class="tile" href="encomenda/"><div class="ic">🚬</div><div><div class="t">Encomenda de tabaco</div><div class="s" id="sE"></div></div></a>
   <a class="tile" href="https://claude.ai/artifact/XjzvXvkZb8q7uonN9ARh16"><div class="ic">🧾</div><div><div class="t">Fecho de caixa</div><div class="s" id="sF"></div></div></a>
-  <a class="tile" href="https://claude.ai/artifact/DwuX6QKMH4m3xdRBQQ4SKW"><div class="ic">🏷️</div><div><div class="t">Rever preços</div><div class="s">Artigos não tabaco</div></div></a>
+  <a class="tile" href="precos/"><div class="ic">🏷️</div><div><div class="t">Rever preços</div><div class="s" id="sP">Artigos não tabaco</div></div></a>
 </nav>
 </div>
 <script>
@@ -213,6 +213,10 @@ async function load() {
   try {
     const d = await get("dashboard.json");
     if (d && d.hoje) $("sV").textContent = `Hoje ${eur0.format(d.hoje.total || 0)} · ${d.hoje.vendas || 0} vendas`;
+  } catch (e) {}
+  try {
+    const p = await get("precos.json");
+    if (p && p.atualizado) $("sP").textContent = `Atualizado ${p.atualizado.slice(8,10)}/${p.atualizado.slice(5,7)}`;
   } catch (e) {}
   try {
     const f = await get("fechos.json");
