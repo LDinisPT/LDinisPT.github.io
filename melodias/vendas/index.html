@@ -135,6 +135,19 @@ footer{display:flex;justify-content:center;margin-top:4px}
 @keyframes riscas{to{background-position:23px 0,0 0}}
 @media (prefers-reduced-motion:reduce){.gbar span.rs{animation:none}}
 .gbar i{position:absolute;top:-2px;bottom:-2px;width:5px;margin-left:-2.5px;border-left:2px solid var(--paper);border-right:2px solid var(--paper);display:none}
+.xt{width:100%;border-collapse:collapse;font-size:13.5px}
+.xt th{font:500 11px var(--body);letter-spacing:.04em;color:var(--muted);text-align:right;padding:6px 8px;text-transform:uppercase}
+.xt th:first-child,.xt td:first-child{text-align:left}
+.xt td{padding:8px;border-top:1px solid var(--line);text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.xt td:first-child{font-family:var(--body);font-weight:500;white-space:normal}
+.xt td small{display:block;font:400 11px var(--body);color:var(--muted)}
+.xg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.xk{background:var(--soft);border-radius:10px;padding:12px}
+.xk .t{font:500 11px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.xk .v{font:600 19px var(--mono);margin-top:5px}
+.xk .s{font:12px var(--mono);margin-top:3px;color:var(--muted)}
+.xleg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;margin-top:6px}
+.up{color:var(--good)}.dn{color:var(--bad)}
 .tabs3{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px;position:sticky;top:0;z-index:4}
 .tabs3 button{flex:1;border:0;background:none;padding:9px 0;border-radius:9px;font:600 13.5px var(--body);color:var(--muted);cursor:pointer}
 .tabs3 button.on{background:var(--accent);color:#fff}
@@ -277,6 +290,35 @@ footer{display:flex;justify-content:center;margin-top:4px}
       <div class="kpi"><div class="k">Previsão fecho</div><div class="v" id="m3"></div></div>
     </div>
     <div class="note" id="mesNote"></div>
+  </section>
+
+  <section class="card" id="xComp" hidden>
+    <h2>Comparação do mês</h2>
+    <div class="note" id="xCompSub" style="margin:-4px 0 8px"></div>
+    <div style="overflow-x:auto"><table class="xt"><thead><tr><th></th><th id="xY0"></th><th id="xY1"></th><th>diferença</th></tr></thead><tbody id="xCompT"></tbody></table></div>
+  </section>
+  <section class="card" id="xCorr" hidden>
+    <h2>Corrida do mês</h2>
+    <div class="note" style="margin:-4px 0 8px">Vendas acumuladas dia a dia</div>
+    <svg id="xCorrS" width="100%" height="220" role="img" aria-label="Vendas acumuladas"></svg>
+    <div class="xleg" id="xCorrL"></div>
+  </section>
+  <section class="card" id="xMais" hidden>
+    <h2>Mais do que vendas</h2>
+    <div class="note" id="xMaisSub" style="margin:-4px 0 8px"></div>
+    <div style="overflow-x:auto"><table class="xt"><thead id="xMaisH"></thead><tbody id="xMaisT"></tbody></table></div>
+    <div class="note">Raspadinhas e jogos vêm dos fechos de caixa (desde outubro de 2026).</div>
+  </section>
+  <section class="card" id="xSem" hidden>
+    <h2>Comparação por dia da semana</h2>
+    <div class="note" id="xSemSub" style="margin:-4px 0 8px"></div>
+    <div class="xg" id="xSemG"></div>
+  </section>
+  <section class="card" id="xAno" hidden>
+    <h2>Últimos 12 meses e o ano</h2>
+    <div class="note" id="xAnoSub" style="margin:-4px 0 8px"></div>
+    <svg id="xMesesS" width="100%" height="190" role="img" aria-label="Vendas por mês"></svg>
+    <div class="xg" id="xAnoG" style="margin-top:10px"></div>
   </section>
 
   <section class="card">
@@ -477,6 +519,7 @@ function renderHero(d) {
   $("hAno").textContent = a.total !== undefined ? curto(a.total) : "—";
   $("hAnoM").textContent = a.margem_pct !== undefined ? `margem ${pc(a.margem_pct)}` : "";
   window._dash = d;
+  if (window._hist) setTimeout(renderMesX, 0);
   const o = objetivoDia(d), OBJ_DIA = o.v;
   const p = Math.round(t / OBJ_DIA * 100);
   $("gObj").textContent = eur0.format(OBJ_DIA);
@@ -823,10 +866,160 @@ async function loadFechos() {
     if (window._dash) { renderHero(window._dash); barsDias(arr(window._dash.dias), (window._dash.hoje || {}).data); }
   } catch (e) {}
   try {
+    const r3 = await fetch(`https://api.github.com/repos/${REPO}/contents/historico.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (r3.ok) { window._hist = await r3.json(); renderMesX(); }
+  } catch (e) {}
+  try {
     const r2 = await fetch(`https://api.github.com/repos/${REPO}/contents/contabilidade.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
-    if (r2.ok) { window._conta = await r2.json(); renderConta(); }
+    if (r2.ok) { window._conta = await r2.json(); renderConta(); renderMesX(); }
   } catch (e) {}
 }
+// ---- Separador Mês: comparações com o histórico diário (historico.json, 1x por dia) ----
+const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const MCURTO = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+function renderMesX() {
+  const Hj = window._hist, d = window._dash;
+  if (!Hj || !arr(Hj.dias).length || !d) return;
+  const H = {};
+  for (const r of Hj.dias) H[r[0]] = { v: r[1], n: r[2], rec: r[3], cus: r[4], tab: r[5] };
+  const hoje = (d.hoje && d.hoje.data) || isoHoje();
+  if (d.hoje) {                                  // o dia de hoje vem do resumo (ainda não está no histórico)
+    const mg = d.margem || {}, rec = mg.pct > 0 ? mg.lucro / (mg.pct / 100) : (d.hoje.total || 0);
+    H[hoje] = { v: d.hoje.total || 0, n: d.hoje.vendas || 0, rec, cus: rec - (mg.lucro || 0), tab: (d.tabaco && d.tabaco.tabaco && d.tabaco.tabaco.vendas) || 0 };
+  }
+  const Y = +hoje.slice(0, 4), M = +hoje.slice(5, 7) - 1, N = +hoje.slice(8, 10);
+  const p2 = n => String(n).padStart(2, "0"), key = (y, m, dd) => `${y}-${p2(m + 1)}-${p2(dd)}`;
+  const dim = (y, m) => new Date(y, m + 1, 0).getDate();
+  const mm = (y, m) => m < 0 ? [y - 1, m + 12] : [y, m];
+  const soma = (y, m, a, b) => {                 // soma dos dias a..b do mês
+    const o = { v: 0, n: 0, rec: 0, cus: 0, tab: 0, dias: 0 };
+    for (let dd = a; dd <= Math.min(b, dim(y, m)); dd++) { const x = H[key(y, m, dd)]; if (!x) continue; o.dias++; for (const k in x) o[k] += x[k]; }
+    return o;
+  };
+  const temDados = (y, m) => Object.keys(H).some(k => k.startsWith(`${y}-${p2(m + 1)}`));
+  const [yA, mA] = mm(Y, M - 1);
+  const dif = (a, b) => { if (!b) return "—"; const p = (a / b - 1) * 100; return `<span class="${p >= 0 ? "up" : "dn"}">${p >= 0 ? "+" : "−"}${Math.abs(p).toFixed(0)}%</span>`; };
+  const e0 = v => eur0.format(v), nada = `<span style="color:var(--muted)">—</span>`;
+  const val = (y, m, o) => temDados(y, m) ? e0(o.v) : nada;
+
+  // 1) tabela
+  const c = soma(Y, M, 1, N), cL = soma(Y - 1, M, 1, N), cLf = soma(Y - 1, M, 1, 31);
+  const a = soma(yA, mA, 1, N), aL = soma(yA - 1, mA, 1, N), af = soma(yA, mA, 1, 31), aLf = soma(yA - 1, mA, 1, 31);
+  const prev = (d.mes && d.mes.previsao) || 0;
+  $("xY0").textContent = Y; $("xY1").textContent = Y - 1;
+  $("xCompSub").textContent = `Dia ${N} de ${dim(Y, M)} · "até dia ${N}" compara os primeiros ${N} dias de cada mês (hoje conta até agora)`;
+  const L = (n, sub, x, xs, yv, ok) => `<tr><td>${n}<small>${sub}</small></td><td>${x}${xs ? `<small>${xs}</small>` : ""}</td><td>${yv}</td><td>${ok}</td></tr>`;
+  const MC = MESES[M][0].toUpperCase() + MESES[M].slice(1), MA = MESES[mA][0].toUpperCase() + MESES[mA].slice(1);
+  $("xCompT").innerHTML =
+    L(MC, `até dia ${N}`, e0(c.v), "", val(Y - 1, M, cL), temDados(Y - 1, M) ? dif(c.v, cL.v) : "—") +
+    L(MC, "mês inteiro", e0(prev), "previsão", val(Y - 1, M, cLf), temDados(Y - 1, M) ? dif(prev, cLf.v) : "—") +
+    L(MA, `até dia ${N}`, e0(a.v), "", val(yA - 1, mA, aL), temDados(yA - 1, mA) ? dif(a.v, aL.v) : "—") +
+    L(MA, "mês inteiro", e0(af.v), "", val(yA - 1, mA, aLf), temDados(yA - 1, mA) ? dif(af.v, aLf.v) : "—") +
+    `<tr><td>${MCURTO[M]} vs ${MCURTO[mA]}<small>até dia ${N}</small></td><td>${dif(c.v, a.v)}</td><td>${temDados(Y - 1, M) ? dif(cL.v, aL.v) : "—"}</td><td></td></tr>`;
+  $("xComp").hidden = false; $("mesCard").style.display = "none";
+
+  // 2) corrida
+  const acum = (y, m, ate) => { let t = 0; const r = []; for (let dd = 1; dd <= ate; dd++) { const x = H[key(y, m, dd)]; t += x ? x.v : 0; r.push(t); } return r; };
+  const S = [
+    { nome: `${MCURTO[M]} ${Y}`, cor: "var(--accent)", w: 3.5, pts: acum(Y, M, N) },
+    { nome: `${MCURTO[mA]} ${yA}`, cor: "var(--muted)", w: 2, dash: "5 4", pts: acum(yA, mA, dim(yA, mA)) }
+  ];
+  if (temDados(Y - 1, M)) S.push({ nome: `${MCURTO[M]} ${Y - 1}`, cor: "var(--warn)", w: 2, pts: acum(Y - 1, M, dim(Y - 1, M)) });
+  const corrida = () => {
+    const svg = $("xCorrS"), W = svg.clientWidth || 600, Hh = 220, Lx = 6, R = 62, T = 14, B = 22;
+    const max = Math.max(...S.map(q => q.pts[q.pts.length - 1] || 0)) * 1.05 || 1, step = max > 80000 ? 25000 : max > 30000 ? 10000 : 5000;
+    const x = i => Lx + i / 30 * (W - Lx - R), y = v => T + (1 - v / max) * (Hh - T - B);
+    const kk = v => (v / 1000).toFixed(0) + "k";
+    let o = "";
+    for (let v = 0; v <= max; v += step) o += `<line x1="${Lx}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W - R + 6}" y="${y(v) + 4}" style="font-size:10px">${v ? kk(v) : "0"}</text>`;
+    o += S.map(q => `<polyline fill="none" stroke="${q.cor}" stroke-width="${q.w}" ${q.dash ? `stroke-dasharray="${q.dash}"` : ""} stroke-linejoin="round" points="${q.pts.map((v, i) => x(i) + "," + y(v)).join(" ")}"/>`).join("");
+    const h = S[0].pts, i = h.length - 1;
+    if (i >= 0) o += `<circle cx="${x(i)}" cy="${y(h[i])}" r="5" fill="var(--accent)"/><text x="${x(i) + 8}" y="${y(h[i]) - 8}" style="font-size:11px">hoje ${(h[i] / 1000).toFixed(1).replace(".", ",")}k</text>`;
+    o += [1, 15, 31].map(dd => `<text x="${x(dd - 1)}" y="${Hh - 5}" text-anchor="middle" style="font-size:10px">${dd}</text>`).join("");
+    svg.innerHTML = o;
+  };
+  $("xCorrL").innerHTML = S.map(q => `<span><b style="display:inline-block;width:18px;height:3px;background:${q.cor};vertical-align:4px;margin-right:6px"></b>${q.nome} · ${e0(q.pts[q.pts.length - 1] || 0)}</span>`).join("");
+  $("xCorr").hidden = false; window._corrida = corrida; corrida();
+  if (!window._roCorr) { window._roCorr = new ResizeObserver(() => window._corrida()); window._roCorr.observe($("xCorrS")); }
+
+  // 3) mais do que vendas (até ao dia N)
+  const F = window._fechos ? arr(window._fechos.fechos) : [], f0 = F.length ? F.map(f => f.d).sort()[0] : "9999";
+  const jogos = (y, m) => {
+    const a1 = key(y, m, 1), a2 = key(y, m, N);
+    if (a1 < f0) return null;
+    return F.filter(f => f.d >= a1 && f.d <= a2).reduce((t, f) => ({ r: t.r + (f.raspValor || 0), j: t.j + (f.vendasSC || 0) }), { r: 0, j: 0 });
+  };
+  const P = [[Y, M], [yA, mA], [Y - 1, M]].filter(([y, m]) => temDados(y, m));
+  $("xMaisSub").textContent = `Até ao dia ${N} de cada mês`;
+  $("xMaisH").innerHTML = `<tr><th></th>${P.map(([y, m]) => `<th>${MCURTO[m]} ${String(y).slice(2)}</th>`).join("")}</tr>`;
+  const O = P.map(([y, m]) => ({ o: soma(y, m, 1, N), j: jogos(y, m) }));
+  const pc1 = v => v.toFixed(1).replace(".", ",") + "%";
+  const linhas = [
+    ["Vendas", x => e0(x.o.v)],
+    ["Margem", x => x.o.rec ? pc1((x.o.rec - x.o.cus) / x.o.rec * 100) : "—"],
+    ["Lucro bruto", x => e0(x.o.rec - x.o.cus)],
+    ["Nº de vendas", x => x.o.n.toLocaleString("pt-PT")],
+    ["Talão médio", x => x.o.n ? eur.format(x.o.v / x.o.n) : "—"],
+    ["Tabaco / resto", x => x.o.rec ? `${Math.round(x.o.tab / x.o.rec * 100)}% / ${100 - Math.round(x.o.tab / x.o.rec * 100)}%` : "—"],
+    ["Raspadinhas", x => x.j ? e0(x.j.r) : `<span style="color:var(--muted)">sem dados</span>`],
+    ["Outros jogos", x => x.j ? e0(x.j.j) : `<span style="color:var(--muted)">sem dados</span>`]
+  ];
+  $("xMaisT").innerHTML = linhas.map(([n, f]) => `<tr><td>${n}</td>${O.map(x => `<td>${f(x)}</td>`).join("")}</tr>`).join("");
+  $("xMais").hidden = false;
+
+  // 4) dia da semana: dias completos deste mês vs mês anterior inteiro
+  const grupos = (y, m, ate) => {
+    const g = { u: [0, 0], s: [0, 0], dmg: [0, 0] }; let best = null;
+    for (let dd = 1; dd <= ate; dd++) {
+      const x = H[key(y, m, dd)]; if (!x || x.v <= 0) continue;
+      const w = new Date(y, m, dd).getDay(), k = w === 6 ? "s" : w === 0 ? "dmg" : "u";
+      g[k][0] += x.v; g[k][1]++;
+      if (!best || x.v > best.v) best = { v: x.v, dd, w };
+    }
+    return { g, best };
+  };
+  const gc = grupos(Y, M, N - 1), ga = grupos(yA, mA, dim(yA, mA));
+  const med = a => a[1] ? a[0] / a[1] : 0;
+  $("xSemSub").textContent = `Média por dia: ${MESES[M]} (dias fechados, 1 a ${N - 1}) vs ${MESES[mA]} inteiro. Um mês com mais sábados vende mais sem a loja estar melhor.`;
+  const DSN = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+  $("xSemG").innerHTML = [["Seg–Sex", "u"], ["Sábado", "s"], ["Domingo", "dmg"]].map(([n, k]) =>
+    `<div class="xk"><div class="t">${n}</div><div class="v">${gc.g[k][1] ? e0(med(gc.g[k])) : "—"}</div><div class="s">${gc.g[k][1] && ga.g[k][1] ? dif(med(gc.g[k]), med(ga.g[k])) + " vs " + MCURTO[mA] : ""} · ${gc.g[k][1]} dia${gc.g[k][1] === 1 ? "" : "s"}</div></div>`).join("")
+    + (gc.best ? `<div class="xk"><div class="t">Melhor dia</div><div class="v">${e0(gc.best.v)}</div><div class="s">${DSN[gc.best.w]} ${gc.best.dd}/${M + 1}</div></div>` : "");
+  $("xSem").hidden = gc.best === null;
+
+  // 5) 12 meses (ano civil) e o ano
+  const tot = (y, m) => soma(y, m, 1, 31);
+  const A0 = MCURTO.map((_, m) => m > M ? null : tot(Y, m).v), A1 = MCURTO.map((_, m) => temDados(Y - 1, m) ? tot(Y - 1, m).v : null);
+  const meses = () => {
+    const svg = $("xMesesS"), W = svg.clientWidth || 600, Hh = 190, B = 20, T = 14, bw = W / 12;
+    const max = Math.max(1, ...A0.filter(v => v != null), ...A1.filter(v => v != null));
+    const h = v => v / max * (Hh - B - T);
+    svg.innerHTML = MCURTO.map((n, i) => {
+      const x = i * bw + bw * .14, w = bw * .34;
+      return (A1[i] != null ? `<rect x="${x}" y="${Hh - B - h(A1[i])}" width="${w}" height="${h(A1[i])}" rx="3" fill="var(--muted)" opacity=".55"><title>${n} ${Y - 1}: ${e0(A1[i])}</title></rect>` : "")
+        + (A0[i] != null ? `<rect x="${x + w + 2}" y="${Hh - B - h(A0[i])}" width="${w}" height="${h(A0[i])}" rx="3" fill="var(--accent)"${i === M ? ' opacity=".6"' : ""}><title>${n} ${Y}: ${e0(A0[i])}</title></rect>` : "")
+        + `<text x="${i * bw + bw / 2}" y="${Hh - 4}" text-anchor="middle" style="font-size:10px">${n}</text>`;
+    }).join("");
+  };
+  $("xAnoSub").textContent = `Azul = ${Y} · cinzento = ${Y - 1} · ${MCURTO[M]} ${Y} vai até hoje`;
+  const ytd = (y) => { const o = { v: 0, rec: 0, cus: 0 }; for (let m = 0; m <= M; m++) { const x = soma(y, m, 1, m === M ? N : 31); o.v += x.v; o.rec += x.rec; o.cus += x.cus; } return o; };
+  const Y0 = ytd(Y), Y1 = temDados(Y - 1, 0) ? ytd(Y - 1) : null;
+  const Y1f = Y1 ? MCURTO.reduce((t, _, m) => t + tot(Y - 1, m).v, 0) : 0;
+  const prevAno = Y1 && Y1.v ? Y0.v + (Y1f - Y1.v) * (Y0.v / Y1.v) : 0;
+  const mgA = o => o.rec ? pc1((o.rec - o.cus) / o.rec * 100) : "—";
+  const M1 = v => (v / 1e6).toFixed(2).replace(".", ",") + " M€";
+  const C = window._conta && arr(window._conta.periodos)[0];
+  $("xAnoG").innerHTML = [
+    ["Ano até hoje", M1(Y0.v), Y1 ? `${Y - 1}: ${M1(Y1.v)} · ${dif(Y0.v, Y1.v)}` : ""],
+    ["Margem do ano", mgA(Y0), Y1 ? `${Y - 1}: ${mgA(Y1)}` : ""],
+    ["Previsão do ano", prevAno ? M1(prevAno) : "—", Y1f ? `${Y - 1}: ${M1(Y1f)}` : ""],
+    ["Resultado real", C ? sinal(C.resultado / (C.meses || 1)) + "/mês" : "—", C ? "contabilidade · " + esc(C.nome) : ""]
+  ].map(([t, v, s2]) => `<div class="xk"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s2}</div></div>`).join("");
+  $("xAno").hidden = false; window._meses = meses; meses();
+  if (!window._roMeses) { window._roMeses = new ResizeObserver(() => window._meses()); window._roMeses.observe($("xMesesS")); }
+}
+function isoHoje() { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
+
 // ---- Resultado real da contabilidade (contabilidade.json, mapa da CGL) ----
 function renderConta() {
   const C = window._conta; if (!C || !arr(C.periodos).length) return;
