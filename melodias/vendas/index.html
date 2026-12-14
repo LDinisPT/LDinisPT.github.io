@@ -146,6 +146,12 @@ footer{display:flex;justify-content:center;margin-top:4px}
 .xk .t{font:500 11px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .xk .v{font:600 19px var(--mono);margin-top:5px}
 .xk .s{font:12px var(--mono);margin-top:3px;color:var(--muted)}
+.xsel{font:500 13px var(--mono);background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.xg2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.ah3{font:600 13px var(--body);margin:10px 0 4px}
+.amap td{padding:6px 5px;font-size:12px;text-align:center}
+.amap td:first-child{text-align:left}
+.amap th{text-align:center;padding:6px 4px}
 .xleg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;margin-top:6px}
 .up{color:var(--good)}.dn{color:var(--bad)}
 .tabs3{display:flex;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:4px;position:sticky;top:0;z-index:4}
@@ -228,7 +234,7 @@ footer{display:flex;justify-content:center;margin-top:4px}
     <h2 id="nAt">Amanhã</h2>
     <div id="nAl"></div>
   </section>
-  <div class="tabs3" id="tabs3"><button class="on" data-t="h">Hoje</button><button data-t="m">Mês</button><button data-t="f">Fechos</button><button data-t="s">Stock</button></div>
+  <div class="tabs3" id="tabs3"><button class="on" data-t="h">Hoje</button><button data-t="m">Mês</button><button data-t="f">Fechos</button><button data-t="s">Stock</button><button data-t="a">Anos</button></div>
 <div class="tp" data-t="h">
   <section id="cmpCard" class="card">
     <div class="kpis">
@@ -293,8 +299,8 @@ footer{display:flex;justify-content:center;margin-top:4px}
   </section>
 
   <section class="card" id="xComp" hidden>
-    <h2>Comparação do mês</h2>
-    <div class="note" id="xCompSub" style="margin:-4px 0 8px"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Comparação do mês</h2><label class="note" style="margin:0">comparar com <select id="xCmpY" class="xsel"></select></label></div>
+    <div class="note" id="xCompSub" style="margin:4px 0 8px"></div>
     <div style="overflow-x:auto"><table class="xt"><thead><tr><th></th><th id="xY0"></th><th id="xY1"></th><th>diferença</th></tr></thead><tbody id="xCompT"></tbody></table></div>
   </section>
   <section class="card" id="xCorr" hidden>
@@ -352,6 +358,15 @@ footer{display:flex;justify-content:center;margin-top:4px}
   <section class="card"><h2 id="fJt">Jogos</h2><div id="fJ"></div></section>
   <section class="card"><h2>Payshop e depósitos</h2><div id="fP"></div></section>
   <section class="card"><h2>Últimos fechos</h2><ul class="lst" id="fL"></ul><div class="note" id="fNota"></div></section>
+</div>
+<div class="tp" data-t="a" hidden>
+  <section class="card"><h2>Todos os anos, mês a mês</h2><div class="note" id="aMapaSub" style="margin:-4px 0 8px"></div><div style="overflow-x:auto"><table class="xt amap" id="aMapa"></table></div></section>
+  <section class="card"><h2>Por família</h2><div class="note" id="aFamSub" style="margin:-4px 0 8px"></div><div style="overflow-x:auto"><table class="xt" id="aFam"></table></div></section>
+  <section class="card"><h2>Artigos que mais subiram e caíram</h2><div class="note" id="aArtSub" style="margin:-4px 0 8px"></div><div class="xg2"><div><h3 class="ah3 up">Subiram</h3><table class="xt" id="aArtU"></table></div><div><h3 class="ah3 dn">Caíram</h3><table class="xt" id="aArtD"></table></div></div></section>
+  <section class="card"><h2>Dias especiais</h2><div class="note" style="margin:-4px 0 8px">Vendas do dia e, por baixo, a diferença para um dia normal (média do mesmo dia da semana nas 4 semanas antes).</div><div style="overflow-x:auto"><table class="xt" id="aDias"></table></div></section>
+  <section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Horas fortes por mês</h2><select id="aHorasM" class="xsel"></select></div><div class="note" id="aHorasSub" style="margin:4px 0 8px"></div><div id="aHoras"></div></section>
+  <section class="card"><h2>Clientes e talão médio</h2><div class="note" style="margin:-4px 0 8px">Média de vendas (talões) por dia e valor médio de cada venda, mês a mês, um traço por ano.</div><h3 class="ah3">Vendas por dia</h3><svg id="aCli" width="100%" height="180" role="img" aria-label="Clientes por dia"></svg><h3 class="ah3">Talão médio</h3><svg id="aTal" width="100%" height="180" role="img" aria-label="Talão médio"></svg><div class="xleg" id="aCliL"></div></section>
+  <div class="note" id="aEstado" style="text-align:center">A carregar os dados dos anos…</div>
 </div>
 <div class="tp" data-t="s" hidden>
   <section class="card"><h2 id="sAt">Stock a acabar</h2><div class="note" id="sAn" style="margin:-4px 0 6px"></div><ul class="lst" id="sA"></ul></section>
@@ -867,7 +882,7 @@ async function loadFechos() {
   } catch (e) {}
   try {
     const r3 = await fetch(`https://api.github.com/repos/${REPO}/contents/historico.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
-    if (r3.ok) { window._hist = await r3.json(); renderMesX(); }
+    if (r3.ok) { window._hist = await r3.json(); renderMesX(); if (window._anosOk) renderAnos(); }
   } catch (e) {}
   try {
     const r2 = await fetch(`https://api.github.com/repos/${REPO}/contents/contabilidade.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
@@ -879,15 +894,20 @@ const MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","ag
 const MCURTO = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
 function renderMesX() {
   const Hj = window._hist, d = window._dash;
-  if (!Hj || !arr(Hj.dias).length || !d) return;
+  const HD = Hj ? arr(Hj.dados || Hj.dias) : [];
+  if (!HD.length || !d) return;
   const H = {};
-  for (const r of Hj.dias) H[r[0]] = { v: r[1], n: r[2], rec: r[3], cus: r[4], tab: r[5] };
+  for (const r of HD) H[r[0]] = { v: r[1], n: r[2], rec: r[3], cus: r[4], tab: r[5] };
   const hoje = (d.hoje && d.hoje.data) || isoHoje();
   if (d.hoje) {                                  // o dia de hoje vem do resumo (ainda não está no histórico)
     const mg = d.margem || {}, rec = mg.pct > 0 ? mg.lucro / (mg.pct / 100) : (d.hoje.total || 0);
     H[hoje] = { v: d.hoje.total || 0, n: d.hoje.vendas || 0, rec, cus: rec - (mg.lucro || 0), tab: (d.tabaco && d.tabaco.tabaco && d.tabaco.tabaco.vendas) || 0 };
   }
   const Y = +hoje.slice(0, 4), M = +hoje.slice(5, 7) - 1, N = +hoje.slice(8, 10);
+  const anosH = [...new Set(HD.map(r => +r[0].slice(0, 4)))].filter(a => a < Y).sort((a, b) => b - a);
+  const YC = anosH.includes(window._cmpY) ? window._cmpY : (anosH[0] || YC), K = Y - YC;
+  $("xCmpY").innerHTML = anosH.map(a => `<option value="${a}"${a === YC ? " selected" : ""}>${a}</option>`).join("");
+  $("xCmpY").onchange = e => { window._cmpY = +e.target.value; renderMesX(); };
   const p2 = n => String(n).padStart(2, "0"), key = (y, m, dd) => `${y}-${p2(m + 1)}-${p2(dd)}`;
   const dim = (y, m) => new Date(y, m + 1, 0).getDate();
   const mm = (y, m) => m < 0 ? [y - 1, m + 12] : [y, m];
@@ -903,19 +923,19 @@ function renderMesX() {
   const val = (y, m, o) => temDados(y, m) ? e0(o.v) : nada;
 
   // 1) tabela
-  const c = soma(Y, M, 1, N), cL = soma(Y - 1, M, 1, N), cLf = soma(Y - 1, M, 1, 31);
-  const a = soma(yA, mA, 1, N), aL = soma(yA - 1, mA, 1, N), af = soma(yA, mA, 1, 31), aLf = soma(yA - 1, mA, 1, 31);
+  const c = soma(Y, M, 1, N), cL = soma(YC, M, 1, N), cLf = soma(YC, M, 1, 31);
+  const a = soma(yA, mA, 1, N), aL = soma(yA - K, mA, 1, N), af = soma(yA, mA, 1, 31), aLf = soma(yA - K, mA, 1, 31);
   const prev = (d.mes && d.mes.previsao) || 0;
-  $("xY0").textContent = Y; $("xY1").textContent = Y - 1;
+  $("xY0").textContent = Y; $("xY1").textContent = YC;
   $("xCompSub").textContent = `Dia ${N} de ${dim(Y, M)} · "até dia ${N}" compara os primeiros ${N} dias de cada mês (hoje conta até agora)`;
   const L = (n, sub, x, xs, yv, ok) => `<tr><td>${n}<small>${sub}</small></td><td>${x}${xs ? `<small>${xs}</small>` : ""}</td><td>${yv}</td><td>${ok}</td></tr>`;
   const MC = MESES[M][0].toUpperCase() + MESES[M].slice(1), MA = MESES[mA][0].toUpperCase() + MESES[mA].slice(1);
   $("xCompT").innerHTML =
-    L(MC, `até dia ${N}`, e0(c.v), "", val(Y - 1, M, cL), temDados(Y - 1, M) ? dif(c.v, cL.v) : "—") +
-    L(MC, "mês inteiro", e0(prev), "previsão", val(Y - 1, M, cLf), temDados(Y - 1, M) ? dif(prev, cLf.v) : "—") +
-    L(MA, `até dia ${N}`, e0(a.v), "", val(yA - 1, mA, aL), temDados(yA - 1, mA) ? dif(a.v, aL.v) : "—") +
-    L(MA, "mês inteiro", e0(af.v), "", val(yA - 1, mA, aLf), temDados(yA - 1, mA) ? dif(af.v, aLf.v) : "—") +
-    `<tr><td>${MCURTO[M]} vs ${MCURTO[mA]}<small>até dia ${N}</small></td><td>${dif(c.v, a.v)}</td><td>${temDados(Y - 1, M) ? dif(cL.v, aL.v) : "—"}</td><td></td></tr>`;
+    L(MC, `até dia ${N}`, e0(c.v), "", val(YC, M, cL), temDados(YC, M) ? dif(c.v, cL.v) : "—") +
+    L(MC, "mês inteiro", e0(prev), "previsão", val(YC, M, cLf), temDados(YC, M) ? dif(prev, cLf.v) : "—") +
+    L(MA, `até dia ${N}`, e0(a.v), "", val(yA - K, mA, aL), temDados(yA - K, mA) ? dif(a.v, aL.v) : "—") +
+    L(MA, "mês inteiro", e0(af.v), "", val(yA - K, mA, aLf), temDados(yA - K, mA) ? dif(af.v, aLf.v) : "—") +
+    `<tr><td>${MCURTO[M]} vs ${MCURTO[mA]}<small>até dia ${N}</small></td><td>${dif(c.v, a.v)}</td><td>${temDados(YC, M) ? dif(cL.v, aL.v) : "—"}</td><td></td></tr>`;
   $("xComp").hidden = false; $("mesCard").style.display = "none";
 
   // 2) corrida
@@ -924,7 +944,7 @@ function renderMesX() {
     { nome: `${MCURTO[M]} ${Y}`, cor: "var(--accent)", w: 3.5, pts: acum(Y, M, N) },
     { nome: `${MCURTO[mA]} ${yA}`, cor: "var(--muted)", w: 2, dash: "5 4", pts: acum(yA, mA, dim(yA, mA)) }
   ];
-  if (temDados(Y - 1, M)) S.push({ nome: `${MCURTO[M]} ${Y - 1}`, cor: "var(--warn)", w: 2, pts: acum(Y - 1, M, dim(Y - 1, M)) });
+  if (temDados(YC, M)) S.push({ nome: `${MCURTO[M]} ${YC}`, cor: "var(--warn)", w: 2, pts: acum(YC, M, dim(YC, M)) });
   const corrida = () => {
     const svg = $("xCorrS"), W = svg.clientWidth || 600, Hh = 220, Lx = 6, R = 62, T = 14, B = 22;
     const max = Math.max(...S.map(q => q.pts[q.pts.length - 1] || 0)) * 1.05 || 1, step = max > 80000 ? 25000 : max > 30000 ? 10000 : 5000;
@@ -949,7 +969,7 @@ function renderMesX() {
     if (a1 < f0) return null;
     return F.filter(f => f.d >= a1 && f.d <= a2).reduce((t, f) => ({ r: t.r + (f.raspValor || 0), j: t.j + (f.vendasSC || 0) }), { r: 0, j: 0 });
   };
-  const P = [[Y, M], [yA, mA], [Y - 1, M]].filter(([y, m]) => temDados(y, m));
+  const P = [[Y, M], [yA, mA], [YC, M]].filter(([y, m]) => temDados(y, m));
   $("xMaisSub").textContent = `Até ao dia ${N} de cada mês`;
   $("xMaisH").innerHTML = `<tr><th></th>${P.map(([y, m]) => `<th>${MCURTO[m]} ${String(y).slice(2)}</th>`).join("")}</tr>`;
   const O = P.map(([y, m]) => ({ o: soma(y, m, 1, N), j: jogos(y, m) }));
@@ -989,34 +1009,159 @@ function renderMesX() {
 
   // 5) 12 meses (ano civil) e o ano
   const tot = (y, m) => soma(y, m, 1, 31);
-  const A0 = MCURTO.map((_, m) => m > M ? null : tot(Y, m).v), A1 = MCURTO.map((_, m) => temDados(Y - 1, m) ? tot(Y - 1, m).v : null);
+  const A0 = MCURTO.map((_, m) => m > M ? null : tot(Y, m).v), A1 = MCURTO.map((_, m) => temDados(YC, m) ? tot(YC, m).v : null);
   const meses = () => {
     const svg = $("xMesesS"), W = svg.clientWidth || 600, Hh = 190, B = 20, T = 14, bw = W / 12;
     const max = Math.max(1, ...A0.filter(v => v != null), ...A1.filter(v => v != null));
     const h = v => v / max * (Hh - B - T);
     svg.innerHTML = MCURTO.map((n, i) => {
       const x = i * bw + bw * .14, w = bw * .34;
-      return (A1[i] != null ? `<rect x="${x}" y="${Hh - B - h(A1[i])}" width="${w}" height="${h(A1[i])}" rx="3" fill="var(--muted)" opacity=".55"><title>${n} ${Y - 1}: ${e0(A1[i])}</title></rect>` : "")
+      return (A1[i] != null ? `<rect x="${x}" y="${Hh - B - h(A1[i])}" width="${w}" height="${h(A1[i])}" rx="3" fill="var(--muted)" opacity=".55"><title>${n} ${YC}: ${e0(A1[i])}</title></rect>` : "")
         + (A0[i] != null ? `<rect x="${x + w + 2}" y="${Hh - B - h(A0[i])}" width="${w}" height="${h(A0[i])}" rx="3" fill="var(--accent)"${i === M ? ' opacity=".6"' : ""}><title>${n} ${Y}: ${e0(A0[i])}</title></rect>` : "")
         + `<text x="${i * bw + bw / 2}" y="${Hh - 4}" text-anchor="middle" style="font-size:10px">${n}</text>`;
     }).join("");
   };
-  $("xAnoSub").textContent = `Azul = ${Y} · cinzento = ${Y - 1} · ${MCURTO[M]} ${Y} vai até hoje`;
+  $("xAnoSub").textContent = `Azul = ${Y} · cinzento = ${YC} · ${MCURTO[M]} ${Y} vai até hoje`;
   const ytd = (y) => { const o = { v: 0, rec: 0, cus: 0 }; for (let m = 0; m <= M; m++) { const x = soma(y, m, 1, m === M ? N : 31); o.v += x.v; o.rec += x.rec; o.cus += x.cus; } return o; };
-  const Y0 = ytd(Y), Y1 = temDados(Y - 1, 0) ? ytd(Y - 1) : null;
-  const Y1f = Y1 ? MCURTO.reduce((t, _, m) => t + tot(Y - 1, m).v, 0) : 0;
+  const Y0 = ytd(Y), Y1 = temDados(YC, 0) ? ytd(YC) : null;
+  const Y1f = Y1 ? MCURTO.reduce((t, _, m) => t + tot(YC, m).v, 0) : 0;
   const prevAno = Y1 && Y1.v ? Y0.v + (Y1f - Y1.v) * (Y0.v / Y1.v) : 0;
   const mgA = o => o.rec ? pc1((o.rec - o.cus) / o.rec * 100) : "—";
   const M1 = v => (v / 1e6).toFixed(2).replace(".", ",") + " M€";
   const C = window._conta && arr(window._conta.periodos)[0];
   $("xAnoG").innerHTML = [
-    ["Ano até hoje", M1(Y0.v), Y1 ? `${Y - 1}: ${M1(Y1.v)} · ${dif(Y0.v, Y1.v)}` : ""],
-    ["Margem do ano", mgA(Y0), Y1 ? `${Y - 1}: ${mgA(Y1)}` : ""],
-    ["Previsão do ano", prevAno ? M1(prevAno) : "—", Y1f ? `${Y - 1}: ${M1(Y1f)}` : ""],
+    ["Ano até hoje", M1(Y0.v), Y1 ? `${YC}: ${M1(Y1.v)} · ${dif(Y0.v, Y1.v)}` : ""],
+    ["Margem do ano", mgA(Y0), Y1 ? `${YC}: ${mgA(Y1)}` : ""],
+    ["Previsão do ano", prevAno ? M1(prevAno) : "—", Y1f ? `${YC}: ${M1(Y1f)}` : ""],
     ["Resultado real", C ? sinal(C.resultado / (C.meses || 1)) + "/mês" : "—", C ? "contabilidade · " + esc(C.nome) : ""]
   ].map(([t, v, s2]) => `<div class="xk"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s2}</div></div>`).join("");
   $("xAno").hidden = false; window._meses = meses; meses();
   if (!window._roMeses) { window._roMeses = new ResizeObserver(() => window._meses()); window._roMeses.observe($("xMesesS")); }
+}
+// ---- Separador Anos ----
+async function loadAnos() {
+  const tok = getTok(); if (!tok) return;
+  const get = async f => { try { const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${f}?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" }); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+  const [fa, ar, ho] = await Promise.all([get("familias.json"), get("artigos.json"), get("horas.json")]);
+  window._fam = fa; window._art = ar; window._horas = ho; window._anosOk = true;
+  renderAnos();
+}
+function pascoa(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da); }
+function renderAnos() {
+  const Hj = window._hist, HD = Hj ? arr(Hj.dados || Hj.dias) : [];
+  if (!HD.length) { $("aEstado").textContent = "Ainda sem histórico (o coletor gera-o uma vez por dia)."; return; }
+  const H = {}; for (const r of HD) H[r[0]] = { v: r[1], n: r[2], rec: r[3], cus: r[4] };
+  const d = window._dash || {}, hoje = (d.hoje && d.hoje.data) || isoHoje();
+  if (d.hoje) H[hoje] = Object.assign(H[hoje] || { rec: 0, cus: 0 }, { v: d.hoje.total || 0, n: d.hoje.vendas || 0 });
+  const Y = +hoje.slice(0, 4), M = +hoje.slice(5, 7) - 1, N = +hoje.slice(8, 10);
+  const p2 = n => String(n).padStart(2, "0"), iso = dt => `${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())}`;
+  const anos = [...new Set(Object.keys(H).map(k => +k.slice(0, 4)))].sort((a, b) => b - a);
+  const kfmt = v => v >= 100000 ? Math.round(v / 1000) + "k" : (v / 1000).toFixed(1).replace(".", ",") + "k";
+  const dif = (a, b) => { if (!b) return ""; const p = (a / b - 1) * 100; return `<span class="${p >= 0 ? "up" : "dn"}">${p >= 0 ? "+" : "−"}${Math.abs(p).toFixed(0)}%</span>`; };
+  $("aEstado").textContent = "";
+
+  // 1) mapa anos x meses
+  const MT = {}; for (const k in H) { const a = k.slice(0, 7); MT[a] = (MT[a] || 0) + H[k].v; }
+  const ytd = (y, ate) => { let t = 0; for (const k in H) if (k.startsWith(y + "-") && k.slice(5) <= ate) t += H[k].v; return t; };
+  const max = Math.max(...Object.values(MT));
+  const ini = Object.keys(H).sort()[0];
+  $("aMapaSub").textContent = `Vendas por mês desde ${ini.slice(8, 10)}/${ini.slice(5, 7)}/${ini.slice(0, 4)} (primeiro dia no Sage). Quanto mais forte a cor, mais vendeu. A coluna "vs ano antes" compara até à mesma data.`;
+  const hojeMD = hoje.slice(5);
+  $("aMapa").innerHTML = `<thead><tr><th></th>${MCURTO.map(m => `<th>${m}</th>`).join("")}<th>total</th><th>vs ano antes</th></tr></thead><tbody>` + anos.map(y => {
+    const tot = MCURTO.reduce((t, _, m) => t + (MT[`${y}-${p2(m + 1)}`] || 0), 0);
+    const cmp = y === Y ? dif(ytd(Y, hojeMD), ytd(Y - 1, hojeMD)) : dif(tot, MCURTO.reduce((t, _, m) => t + (MT[`${y - 1}-${p2(m + 1)}`] || 0), 0));
+    return `<tr><td>${y}</td>${MCURTO.map((_, m) => { const v = MT[`${y}-${p2(m + 1)}`]; if (!v) return "<td></td>"; const a = Math.round(15 + 70 * v / max); return `<td style="background:color-mix(in srgb,var(--accent) ${a}%,transparent)" title="${MESES[m]} ${y}: ${eur0.format(v)}">${kfmt(v)}${y === Y && m === M ? "*" : ""}</td>`; }).join("")}<td>${kfmt(tot)}</td><td>${cmp}</td></tr>`;
+  }).join("") + "</tbody>";
+
+  // 2) famílias: meses fechados deste ano vs os mesmos meses do ano antes
+  const F = window._fam ? arr(window._fam.dados) : [];
+  if (F.length) {
+    const yA = M === 0 ? Y - 1 : Y, mAte = M === 0 ? 12 : M;
+    const dentro = (mes, y) => mes.startsWith(y + "-") && +mes.slice(5, 7) <= mAte;
+    const T = {};
+    for (const [mes, fam, rec, cus] of F) {
+      const k = dentro(mes, yA) ? 0 : dentro(mes, yA - 1) ? 1 : -1; if (k < 0) continue;
+      const o = T[fam] || (T[fam] = [0, 0, 0]); o[k] += rec; if (k === 0) o[2] += cus;
+    }
+    const L = Object.entries(T).sort((a, b) => Math.max(b[1][0], b[1][1]) - Math.max(a[1][0], a[1][1])).slice(0, 20);
+    const totA = L.reduce((t, x) => t + x[1][0], 0);
+    $("aFamSub").textContent = `${mAte === 12 ? "Ano inteiro" : "Janeiro a " + MESES[mAte - 1]} ${yA} vs ${yA - 1} (só meses fechados). As 20 famílias que mais vendem.`;
+    $("aFam").innerHTML = `<thead><tr><th>família</th><th>${yA}</th><th>${yA - 1}</th><th>diferença</th><th>margem</th></tr></thead><tbody>` + L.map(([n, [a, b, c]]) =>
+      `<tr><td>${esc(n)}<div style="height:4px;border-radius:2px;background:var(--accent);width:${Math.max(1, a / totA * 100 * 2.2).toFixed(1)}%;margin-top:4px;max-width:100%"></div></td><td>${eur0.format(a)}</td><td>${eur0.format(b)}</td><td>${dif(a, b) || "novo"}</td><td>${a ? ((a - c) / a * 100).toFixed(1).replace(".", ",") + "%" : ""}</td></tr>`).join("") + "</tbody>";
+  } else $("aFamSub").textContent = "Ainda sem dados (o coletor gera-os uma vez por dia).";
+
+  // 3) artigos
+  const A = window._art;
+  if (A && arr(A.dados).length) {
+    const fd = x => x.slice(8, 10) + "/" + x.slice(5, 7) + "/" + x.slice(2, 4);
+    $("aArtSub").textContent = `Últimos 90 dias (${fd(A.agora[0])} a ${fd(A.agora[1])}) contra os mesmos dias do ano anterior (${fd(A.antes[0])} a ${fd(A.antes[1])}). Em euros vendidos.`;
+    const L = arr(A.dados).map(r => ({ a: r[1], f: r[2], r: r[3], q: r[4], r1: r[5], q1: r[6], dd: r[3] - r[5] }));
+    const lin = x => `<tr><td>${esc(x.a)}<small>${esc(x.f)} · ${Math.round(x.q)} un. (antes ${Math.round(x.q1)})</small></td><td>${eur0.format(x.r)}<small>antes ${eur0.format(x.r1)}</small></td><td><span class="${x.dd >= 0 ? "up" : "dn"}">${x.dd >= 0 ? "+" : "−"}${eur0.format(Math.abs(x.dd))}</span></td></tr>`;
+    $("aArtU").innerHTML = L.filter(x => x.dd > 0).sort((a, b) => b.dd - a.dd).slice(0, 12).map(lin).join("");
+    $("aArtD").innerHTML = L.filter(x => x.dd < 0).sort((a, b) => a.dd - b.dd).slice(0, 12).map(lin).join("");
+  } else $("aArtSub").textContent = "Ainda sem dados (o coletor gera-os uma vez por dia).";
+
+  // 4) dias especiais
+  const anosD = anos.slice(0, 5);
+  const add = (dt, n) => { const x = new Date(dt); x.setDate(x.getDate() + n); return x; };
+  const DE = [
+    ["Ano Novo", y => new Date(y, 0, 1)], ["Carnaval", y => add(pascoa(y), -47)], ["Dia do Pai", y => new Date(y, 2, 19)],
+    ["Sexta-feira Santa", y => add(pascoa(y), -2)], ["Sábado de Aleluia", y => add(pascoa(y), -1)], ["Páscoa", y => pascoa(y)],
+    ["25 de Abril", y => new Date(y, 3, 25)], ["1 de Maio", y => new Date(y, 4, 1)],
+    ["Dia da Mãe", y => { const x = new Date(y, 4, 1); return add(x, (7 - x.getDay()) % 7); }],
+    ["Corpo de Deus", y => add(pascoa(y), 60)], ["10 de Junho", y => new Date(y, 5, 10)], ["São João (Figueira)", y => new Date(y, 5, 24)],
+    ["15 de Agosto", y => new Date(y, 7, 15)], ["5 de Outubro", y => new Date(y, 9, 5)], ["1 de Novembro", y => new Date(y, 10, 1)],
+    ["1 de Dezembro", y => new Date(y, 11, 1)], ["8 de Dezembro", y => new Date(y, 11, 8)], ["Véspera de Natal", y => new Date(y, 11, 24)],
+    ["Natal", y => new Date(y, 11, 25)], ["26 de Dezembro", y => new Date(y, 11, 26)], ["Passagem de ano", y => new Date(y, 11, 31)]
+  ];
+  const DSC = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const normal = dt => { const v = [7, 14, 21, 28].map(n => H[iso(add(dt, -n))]).filter(x => x && x.v > 0).map(x => x.v); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+  $("aDias").innerHTML = `<thead><tr><th></th>${anosD.map(y => `<th>${y}</th>`).join("")}</tr></thead><tbody>` + DE.map(([n, fn]) =>
+    `<tr><td>${n}</td>${anosD.map(y => { const dt = fn(y), k = iso(dt), x = H[k]; if (k > hoje) return `<td><small>${DSC[dt.getDay()]} ${p2(dt.getDate())}/${p2(dt.getMonth() + 1)}</small></td>`; if (!x || x.v <= 0) return `<td style="color:var(--muted)">fechado<small>${DSC[dt.getDay()]} ${p2(dt.getDate())}/${p2(dt.getMonth() + 1)}</small></td>`; const nm = normal(dt); return `<td>${eur0.format(x.v)}<small>${DSC[dt.getDay()]} ${p2(dt.getDate())}/${p2(dt.getMonth() + 1)} ${nm ? dif(x.v, nm) : ""}</small></td>`; }).join("")}</tr>`).join("") + "</tbody>";
+
+  // 5) horas fortes por mês (média de todos os anos)
+  const HO = window._horas ? arr(window._horas.dados) : [];
+  if (HO.length) {
+    const sel = $("aHorasM");
+    if (!sel.options.length) { sel.innerHTML = MESES.map((m, i) => `<option value="${i}"${i === M ? " selected" : ""}>${m}</option>`).join(""); sel.onchange = () => renderAnos(); }
+    const mS = +sel.value, mm = p2(mS + 1);
+    const ndias = [0, 0, 0, 0, 0, 0, 0];               // quantos dias (com vendas) de cada dia da semana houve nesse mês em todos os anos
+    for (const k in H) if (k.slice(5, 7) === mm && H[k].v > 0) ndias[(new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)).getDay() + 6) % 7]++;
+    const G = {}; let anosM = new Set();
+    for (const [mes, ds, h, v] of HO) { if (mes.slice(5, 7) !== mm) continue; anosM.add(mes.slice(0, 4)); const k = ds + "_" + h; G[k] = (G[k] || 0) + v; }
+    const horas = []; for (let h = 8; h <= 20; h++) horas.push(h);
+    const val = (ds, h) => ndias[ds] ? (G[ds + "_" + h] || 0) / ndias[ds] : 0;
+    const vals = []; for (let ds = 0; ds < 7; ds++) for (const h of horas) vals.push(val(ds, h));
+    const vmax = Math.max(...vals) || 1;
+    const DSL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+    $("aHorasSub").textContent = `Média de vendas por hora em ${MESES[mS]} (${[...anosM].sort().join(", ")}). Vermelho = horas fracas, verde = horas fortes. Ajuda a fazer a escala desse mês.`;
+    $("aHoras").innerHTML = `<div style="display:grid;grid-template-columns:34px repeat(${horas.length},minmax(0,1fr));gap:3px;font:11px var(--mono)"><div></div>${horas.map(h => `<div style="text-align:center;color:var(--muted)">${h}h</div>`).join("")}` +
+      DSL.map((n, ds) => `<div style="color:var(--muted);align-self:center">${n}</div>` + horas.map(h => { const v = val(ds, h), r = v / vmax; return `<div title="${n} ${h}h: ${eur0.format(v)}" style="height:24px;border-radius:4px;background:${v ? `hsl(${Math.round(r * 125)},62%,55%)` : "var(--soft)"};display:flex;align-items:center;justify-content:center;color:#10242a;font-size:10px">${v >= 20 ? Math.round(v) : ""}</div>`; }).join("")).join("") + `</div>`;
+  } else $("aHorasSub").textContent = "Ainda sem dados (o coletor gera-os uma vez por dia).";
+
+  // 6) clientes por dia e talão médio por mês, uma linha por ano
+  const CM = {};
+  for (const k in H) { if (k === hoje) continue; const a = +k.slice(0, 4), m = +k.slice(5, 7) - 1, x = H[k]; if (x.v <= 0) continue; const o = (CM[a] || (CM[a] = Array.from({ length: 12 }, () => [0, 0, 0])))[m]; o[0] += x.n; o[1] += x.v; o[2]++; }
+  const anosC = Object.keys(CM).map(Number).sort((a, b) => a - b);
+  const cores = a => a === Y ? "var(--accent)" : a === Y - 1 ? "var(--warn)" : `color-mix(in srgb,var(--muted) ${Math.max(35, 100 - (Y - a) * 18)}%,transparent)`;
+  const linha = (id, fn, fmt) => {
+    const svg = $(id), W = svg.clientWidth || 600, Hh = 180, L = 6, R = 44, T = 10, B = 20;
+    const vs = anosC.flatMap(a => CM[a].map(fn).filter(v => v > 0)); if (!vs.length) return;
+    const lo = Math.min(...vs) * .95, hi = Math.max(...vs) * 1.03;
+    const x = m => L + m / 11 * (W - L - R), y = v => T + (1 - (v - lo) / (hi - lo)) * (Hh - T - B);
+    let o = "";
+    for (let i = 0; i <= 3; i++) { const v = lo + (hi - lo) * i / 3; o += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${W - R + 5}" y="${y(v) + 4}" style="font-size:10px">${fmt(v)}</text>`; }
+    for (const a of anosC) { const pts = CM[a].map((o2, m) => [m, fn(o2)]).filter(p => p[1] > 0); if (pts.length) o += `<polyline fill="none" stroke="${cores(a)}" stroke-width="${a === Y ? 3 : 2}" stroke-linejoin="round" points="${pts.map(([m, v]) => x(m) + "," + y(v)).join(" ")}"><title>${a}</title></polyline>`; }
+    o += MCURTO.map((m, i) => i % 2 ? "" : `<text x="${x(i)}" y="${Hh - 4}" text-anchor="middle" style="font-size:10px">${m}</text>`).join("");
+    svg.innerHTML = o;
+  };
+  const desenha = () => {
+    linha("aCli", o => o[2] ? o[0] / o[2] : 0, v => Math.round(v));
+    linha("aTal", o => o[0] ? o[1] / o[0] : 0, v => v.toFixed(2).replace(".", ",") + "€");
+  };
+  window._desenhaAnos = desenha; desenha();
+  if (!window._roAnos) { window._roAnos = new ResizeObserver(() => window._desenhaAnos()); window._roAnos.observe($("aCli")); }
+  $("aCliL").innerHTML = anosC.slice().reverse().map(a => `<span><b style="display:inline-block;width:18px;height:3px;background:${cores(a)};vertical-align:4px;margin-right:6px"></b>${a}</span>`).join("");
 }
 function isoHoje() { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); }
 
@@ -1155,6 +1300,7 @@ function abreTab(t) {
   document.querySelectorAll(".tp").forEach(p => p.hidden = p.dataset.t !== t);
   try { localStorage.setItem("melodias_tab", t); } catch (e) {}
   if (window._ult) render(window._ult);
+  if (t === "a") { if (!window._anosOk) loadAnos(); else renderAnos(); }
 }
 document.querySelectorAll("#tabs3 button").forEach(b => b.onclick = () => abreTab(b.dataset.t));
 try { const t0 = localStorage.getItem("melodias_tab"); if (t0) abreTab(t0); } catch (e) {}
