@@ -586,20 +586,33 @@ function larg(id) { const el = $(id); return Math.max(300, Math.round((el && el.
 function barsDias(dias, hoje) {
   const W = larg("chDias"), H = 150, pad = 18;
   if (!dias.length) { $("chDias").innerHTML = `<div class="empty">Sem dados.</div>`; return; }
-  const max = Math.max(...dias.map(x => x.total)) || 1;
+  const OBJ = objetivoDia(window._dash || {}).v;
+  const max = Math.max(OBJ, ...dias.map(x => x.total)) || 1;
   const bw = (W - 8) / dias.length;
   let s = `<svg viewBox="0 0 ${W} ${H + pad}" width="100%" role="img">`;
+  // cor de cada dia como a barra do objetivo: vermelho → verde até ao objetivo, verde escuro acima
+  const corObj = t => { const p = t / OBJ * 100; return p >= 100 ? "#1e7a3c" : `hsl(${Math.round(p * 1.15)}, 72%, 46%)`; };
   dias.forEach((x, i) => {
     const bh = Math.max(2, (x.total / max) * (H - 18));
     const xx = 4 + i * bw + bw * 0.18, ww = bw * 0.64, yy = H - bh;
     const isHoje = x.dia === hoje;
     const dt = new Date(x.dia + "T12:00:00");
-    const fill = isHoje ? "var(--accent)" : "color-mix(in srgb,var(--accent) 45%,var(--paper))";
-    s += `<rect x="${xx}" y="${yy}" width="${ww}" height="${bh}" rx="3" fill="${fill}"><title>${x.dia}: ${eur.format(x.total)} (${x.vendas} vendas)</title></rect>`;
+    const tt = `<title>${x.dia}: ${eur.format(x.total)} (${x.vendas} vendas) · ${Math.round(x.total / OBJ * 100)}% do objetivo</title>`;
+    const st = isHoje ? ` stroke="var(--ink)" stroke-width="1.5"` : "";
+    if (x.total > OBJ) {      // acima do objetivo: verde até à linha, verde escuro o que passou (como a barra de hoje)
+      const ho = (OBJ / max) * (H - 18);
+      s += `<rect x="${xx}" y="${yy}" width="${ww}" height="${bh}" rx="3" fill="#1e7a3c"${st}>${tt}</rect>`;
+      s += `<rect x="${xx}" y="${H - ho}" width="${ww}" height="${ho}" rx="3" fill="hsl(115,62%,42%)">${tt}</rect>`;
+    } else s += `<rect x="${xx}" y="${yy}" width="${ww}" height="${bh}" rx="3" fill="${corObj(x.total)}"${st}>${tt}</rect>`;
     const fs = bw < 32 ? 8.5 : 10;
     s += `<text x="${xx + ww / 2}" y="${yy - 4}" text-anchor="middle" style="font-size:${fs}px">${(x.total / 1000).toFixed(1).replace(".", ",")}k</text>`;
     s += `<text x="${xx + ww / 2}" y="${H + 13}" text-anchor="middle" style="font-size:${bw < 32 ? 9 : 11}px">${DIAS[dt.getDay()]}</text>`;
   });
+  // linha do objetivo (o de hoje, calculado com os últimos 30 dias)
+  const yo = H - (OBJ / max) * (H - 18);
+  s += `<line x1="2" x2="${W - 2}" y1="${yo}" y2="${yo}" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1" stroke-dasharray="4 3"/>`;
+  s += `<rect x="${W - 74}" y="${yo - 7}" width="72" height="14" rx="4" fill="var(--paper)" opacity=".92"/>`;
+  s += `<text x="${W - 38}" y="${yo + 3.5}" text-anchor="middle" style="font-size:9.5px">objetivo ${(OBJ / 1000).toFixed(1).replace(".", ",")}k</text>`;
   $("chDias").innerHTML = s + `</svg>`;
 }
 
@@ -786,7 +799,7 @@ async function loadFechos() {
     if (!r.ok) return;
     window._fechos = await r.json();
     renderFechos(); renderNoite();
-    if (window._dash) renderHero(window._dash);
+    if (window._dash) { renderHero(window._dash); barsDias(arr(window._dash.dias), (window._dash.hoje || {}).data); }
   } catch (e) {}
   try {
     const r2 = await fetch(`https://api.github.com/repos/${REPO}/contents/contabilidade.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
