@@ -238,7 +238,9 @@ details.opc p{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 .conf div{display:flex;gap:8px;justify-content:flex-end}
 .btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .rev{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100}
-.revc{background:var(--paper);border:2px solid var(--warn);border-radius:14px;padding:16px;max-width:480px;width:100%;max-height:80vh;overflow:auto}
+.forInfo{margin:6px 0 4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.forInfo:empty{display:none}.forInfo .row2{margin-top:6px}.forTags{margin-bottom:4px}
+.revc{background:var(--paper);border:2px solid var(--warn);border-radius:14px;padding:16px;max-width:600px;width:100%;max-height:80vh;overflow:auto}
 .revl{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
 .revl small{color:var(--muted)}
 .revl b{font-family:var(--mono)}
@@ -388,6 +390,7 @@ details.opc p{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 <div class="toast" id="toast"></div>
 <div class="rev" id="forM" style="display:none"><div class="revc">
   <b style="font-size:16px" id="forTit">Fornecedores</b>
+  <div id="forInfo" class="forInfo"></div>
   <p style="font-size:13px;color:var(--muted);margin:4px 0 10px" id="forSub"></p>
   <div id="forLista"></div>
   <div class="revl" style="align-items:center;display:none"><span>Juntar outro fornecedor</span>
@@ -1075,6 +1078,13 @@ function abreFornecedores(id, op){
   if (op.pesquisa && l.vol === 0) { const fo = a.forns.find(x=>entrega(x[0])); const f = fo ? fo[0] : FORNS_LISTA[0]; dist[f] = 1; for (const k of Object.keys(dist)) if (k !== f) dist[k] = 0; }
   forEd = {op, id, sug:l.sug, adj0:l.adj, V:l.V, dist, custos:Object.fromEntries(a.forns.map(f=>[f[0],f[1]])), best:a.forns[0]?a.forns[0][1]:null};
   $("forTit").textContent = a.artigo;
+  // a mesma informação do cartão da lista: família, PVP, custo, margem, outros fornecedores, vendas, stock e etiquetas
+  if (op.novo && !l.temVendas) $("forInfo").innerHTML = "";
+  else { const tmp = document.createElement("div"); tmp.innerHTML = cartao(l, l.forn); const it = tmp.firstElementChild;
+    const tags = [...it.querySelectorAll(".nome .tag")].map(x=>x.outerHTML).join("");
+    const fams = [...it.querySelectorAll(".row1 .fam")].map(x=>x.outerHTML).join("");
+    const r2 = it.querySelector(".row2"), sf = it.querySelector(".stkF");
+    $("forInfo").innerHTML = (sf?sf.outerHTML:"") + (tags?`<div class="forTags">${tags}</div>`:"") + fams + (r2?r2.outerHTML:""); }
   $("forAuto").style.display = op.novo ? "none" : "";
   $("forSub").textContent = op.novo ? "Artigo novo — escolhe o fornecedor e quantos volumes." : `Sugestão: ${l.sug} vol de ${l.V} ${l.V>1?'maços':'un.'} · quantos volumes a cada fornecedor?`;
   desenhaFor();
