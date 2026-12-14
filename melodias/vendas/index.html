@@ -194,7 +194,7 @@ footer{display:flex;justify-content:center;margin-top:4px}
       <div><div class="k">Mês</div><div class="v" id="hMes">—</div><div class="s" id="hMesS"></div><div class="s" id="hMesM"></div></div>
       <div><div class="k">Ano</div><div class="v" id="hAno">—</div><div class="s">desde 1 jan</div><div class="s" id="hAnoM"></div></div>
     </div>
-    <div class="goal"><div class="k"><span>Objetivo do dia · <span id="gObj"></span></span><span id="gPct"></span></div><div class="gbar"><span id="gBar" style="width:0"></span></div><div class="s" id="gTxt"></div></div>
+    <div class="goal"><div class="k"><span>Objetivo do dia · <span id="gObj"></span></span><span id="gPct"></span></div><div class="gbar"><span id="gBar" style="width:0"></span></div><div class="s" id="gTxt"></div><div class="s" id="gCalc" style="opacity:.6;font-size:10px"></div></div>
   </section>
 
   <section class="card" id="nResumo" hidden style="border:1.5px solid var(--accent)">
@@ -444,7 +444,20 @@ function renderTaloes(list, ulId) {
   });
 }
 
-const OBJ_DIA = 2170; // vendas/dia para cobrir custos (estimativa)
+const OBJ_FIXO = 2170; // só se faltarem dados para o cálculo automático
+// Objetivo do dia (automático): (custos fixos/dia − comissões/dia) ÷ margem
+// comissões = média dos últimos 30 fechos (raspadinhas 10%, jogos 5,4%) + outros serviços
+// margem = média dos últimos 30 dias do Sage, menos 1 ponto (a contabilidade mostra a margem real ~1 ponto abaixo)
+function objetivoDia(d) {
+  const hoje = new Date(), dm = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+  const custos = CUSTOS_MES / dm;
+  const md = arr((d || {}).margem_dias).filter(x => x.d < (d.hoje && d.hoje.data || "9999") && x.pct > 0).slice(-30);
+  const F = window._fechos && arr(window._fechos.fechos).slice().sort((a, b) => a.d.localeCompare(b.d)).slice(-30);
+  if (md.length < 7 || !F || F.length < 7) return { v: OBJ_FIXO };
+  const com = F.reduce((s, f) => s + (f.raspValor || 0) * TX_RASP + (f.vendasSC || 0) * TX_JOGOS, 0) / F.length + SERV_MES / dm;
+  const mg = Math.max(4, md.reduce((s, x) => s + x.pct, 0) / md.length - 1);
+  return { v: Math.round(Math.max(0, custos - com) / (mg / 100) / 10) * 10, custos, com, mg };
+}
 function pc(v) { return String(v).replace(".", ",") + "%"; }
 function curto(v) {
   if (v >= 1e6) return (v / 1e6).toFixed(2).replace(".", ",") + " M€";
@@ -458,11 +471,16 @@ function renderHero(d) {
   $("hMesM").textContent = m.margem_pct !== undefined ? `margem ${pc(m.margem_pct)}` : "";
   $("hAno").textContent = a.total !== undefined ? curto(a.total) : "—";
   $("hAnoM").textContent = a.margem_pct !== undefined ? `margem ${pc(a.margem_pct)}` : "";
+  window._dash = d;
+  const o = objetivoDia(d), OBJ_DIA = o.v;
   const p = Math.round(t / OBJ_DIA * 100);
   $("gObj").textContent = eur0.format(OBJ_DIA);
   $("gPct").textContent = p + "%";
   $("gBar").style.width = Math.min(100, p) + "%";
+  // vermelho → amarelo → verde até ao objetivo; verde escuro quando passa
+  $("gBar").style.background = p >= 100 ? "#1e7a3c" : `hsl(${Math.round(Math.min(100, p) * 1.15)}, 72%, 46%)`;
   $("gTxt").textContent = t >= OBJ_DIA ? `Custos de hoje cobertos ✓ (+${eur0.format(t - OBJ_DIA)})` : `Faltam ${eur0.format(OBJ_DIA - t)} para cobrir os custos de hoje`;
+  $("gCalc").textContent = o.mg ? `custos ${eur0.format(o.custos)} − comissões ${eur0.format(o.com)} ÷ margem ${pc(o.mg.toFixed(1))} (30 dias)` : "";
 }
 function renderTabaco(tb) {
   if (!tb || !tb.tabaco || !tb.resto) { $("tabCard").style.display = "none"; return; }
@@ -758,6 +776,7 @@ async function loadFechos() {
     if (!r.ok) return;
     window._fechos = await r.json();
     renderFechos(); renderNoite();
+    if (window._dash) renderHero(window._dash);
   } catch (e) {}
   try {
     const r2 = await fetch(`https://api.github.com/repos/${REPO}/contents/contabilidade.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
