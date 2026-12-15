@@ -15,25 +15,7 @@
 <title>Melodias · Encomenda</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-:root{
-  --bg:#f3f6f7; --paper:#ffffff; --ink:#0f2a33; --muted:#5b7079; --line:#d6e0e3;
-  --accent:#0c6e7a; --accent-ink:#ffffff; --soft:#e3eff1;
-  --good:#1d7a45; --bad:#b4372b; --warn:#9a6a00; --pink:#a3456f;
-  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
-  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0c181c; --paper:#132328; --ink:#e4eef0; --muted:#8fa5ac; --line:#24393f;
-  --accent:#4fb3bf; --accent-ink:#06191c; --soft:#18323a;
-  --good:#5cc98a; --bad:#f08072; --warn:#e2b34a; --pink:#e58fb3; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0c181c; --paper:#132328; --ink:#e4eef0; --muted:#8fa5ac; --line:#24393f;
-  --accent:#4fb3bf; --accent-ink:#06191c; --soft:#18323a;
-  --good:#5cc98a; --bad:#f08072; --warn:#e2b34a; --pink:#e58fb3; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
@@ -275,6 +257,7 @@ details.opc p{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .logo.l{display:none}:root:not([data-theme="light"]) .logo.d{display:block}}
 :root[data-theme="dark"] .logo.l{display:none}:root[data-theme="dark"] .logo.d{display:block}
 </style>
+<link rel="stylesheet" href="../ds/melodias.css">
 </head>
 <body>
 <div class="wrap">
@@ -308,7 +291,7 @@ details.opc p{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 
 <main id="app" style="display:none" class="wrap">
   <div>
-    <div class="topo"><div class="seg" id="encomenda"></div><button class="fatBtn" id="fatBtn">🧾 Faturas</button></div>
+    <div class="topo"><div class="seg" id="encomenda"></div><button class="fatBtn" id="fatBtn"><svg class="ico" aria-hidden="true"><use href="../ds/icones.svg#fecho"/></svg> Faturas</button></div>
     <div class="periodo" id="periodo"></div>
     <div id="aviso"></div>
   </div>
@@ -322,7 +305,7 @@ details.opc p{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 
   <div class="famInfo" id="famInfo"></div>
   <details class="card opc" id="opcoes">
-    <summary>⚙️ Opções</summary>
+    <summary><svg class="ico" aria-hidden="true"><use href="../ds/icones.svg#opcoes"/></svg> Opções</summary>
     <div class="famT">Famílias que entram na encomenda</div>
     <div id="famLista"></div>
     <div class="seg" id="base"><button data-v="periodo" class="on">Desde a última encomenda</button><button data-v="media">Média 4 semanas</button></div>
@@ -353,14 +336,14 @@ details.opc p{font-size:12.5px;color:var(--muted);margin:8px 0 0}
   <div class="fixo" id="fixo">
   <div class="lbl">Falta alguma coisa?</div>
   <div class="add">
-    <input id="procura" type="search" placeholder="🔍 Procurar artigo ou passar o código de barras…" autocomplete="off">
+    <input id="procura" type="search" placeholder="Procurar artigo ou passar o código de barras…" autocomplete="off">
     <div class="res" id="res"></div>
   </div>
   </div>
 
   <div class="ordem">
     <div class="lbl" style="margin:0">Lista</div>
-    <div class="seg" id="ordem"><button data-v="alfa" class="on">A–Z</button><button data-v="vendas">Mais vendidos</button><button data-v="arvore">🌳 Árvore</button></div>
+    <div class="seg" id="ordem"><button data-v="alfa" class="on">A–Z</button><button data-v="vendas">Mais vendidos</button><button data-v="arvore"><svg class="ico" aria-hidden="true"><use href="../ds/icones.svg#arvore"/></svg> Árvore</button></div>
   </div>
 
   <div id="alterados"></div>
@@ -438,7 +421,7 @@ const RESUMO = new URLSearchParams(location.search).has("resumo");   // Início:
 let nuvemSha = null, nuvemT = null, nuvemOcupado = false, nuvemPend = false, nuvemOk = null, nuvemHora = "";
 const b64e = t => btoa(unescape(encodeURIComponent(t)));
 const b64d = t => decodeURIComponent(escape(atob(t.replace(/\n/g,""))));
-function nuvemEstado(txt, cls){ const e = $("nuvem"); if (e) { e.textContent = txt; e.className = "nuvem " + (cls||""); } }
+function nuvemEstado(txt, cls){ const e = $("nuvem"); if (e) { const m = String(txt).match(/^(☁|⚠)\s*/); e.innerHTML = (m ? IC(m[1]==="☁" ? "nuvem" : "aviso") + " " : "") + esc(m ? txt.slice(m[0].length) : txt); e.className = "nuvem " + (cls||""); } }
 function nuvemAgenda(){ if (RESUMO) return; nuvemPend = true; clearTimeout(nuvemT); nuvemT = setTimeout(nuvemGrava, 1500); nuvemEstado("☁ a gravar…"); }
 async function nuvemLe(){
   const tok = getTok(); if (!tok) return null;
@@ -525,6 +508,7 @@ const dm = s => D(s).getDate() + "/" + (D(s).getMonth()+1);
 const fmt = s => SEMANA[dow(s)] + " " + dm(s);
 const eur0 = v => Math.round(v).toLocaleString("pt-PT") + " €";
 const eur = (v,d=2) => v == null ? "–" : v.toFixed(d).replace(".", ",") + " €";
+const IC = n => `<svg class="ico" aria-hidden="true"><use href="../ds/icones.svg#${n}"/></svg>`;
 const esc = s => String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
 const norm = t => t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
 
@@ -656,7 +640,7 @@ function calcula(a){
   const tags = [];
   if (a.manual || p.aj[a.id] && !a.temVendas) tags.push(["add","adicionado"]);
   if (esc_ && !urg && a.forns[0] && esc_!==a.forns[0][0]) tags.push(["fora","escolhido: "+esc_]);
-  if (urg) tags.push(["urg","⚡ urgente"]);
+  if (urg) tags.push(["urg","urgente"]);
   if (w[0]<=0 && (w[1]+w[2]+w[3])>0) tags.push(["stop","parou"]);
   else if (w[3]<=0 && w[2]<=0 && w[0]>0) tags.push(["new","novo"]);
   else if (!parcial && media3>=3 && w[0]>media3*1.3) tags.push(["up","a subir"]);
@@ -795,14 +779,14 @@ function cartao(l, f, zero){
       const tags = l.tags.map(t=>`<span class="tag t-${t[0]}">${t[1]}</span>`).join("");
       const parou = l.tags.some(t=>t[0]==="stop"), temBel = l.forns.some(f=>f[0]==="Bel");
       const ub = (temBel && l.forn!=="Bel" && parou) || l.urg
-        ? `<button class="urg ${l.urg?'on':''}" data-u="${esc(l.id)}">${l.urg?'⚡ Urgente à Bel — tirar':'Esgotado? ⚡ pedir à Bel'}</button>` : "";
+        ? `<button class="urg ${l.urg?'on':''}" data-u="${esc(l.id)}">${l.urg?IC('urgente')+' Urgente à Bel — tirar':'Esgotado? '+IC('urgente')+' pedir à Bel'}</button>` : "";
       const ex = l.ws[0].ex;
       const det = (l.manual && !l.temVendas) ? "artigo novo — sem histórico de vendas"
         : `<span style="color:var(--ink)">${l.V>1||FAM_TAB.has(l.familia)?'Maços':'Unidades'}:</span> vendeu <em>${l.ws[0].tot}</em>${ex?` <span style="color:var(--warn)">(${ex} em pico${est.picos==="ignorar"?', não conta':''})</span>`:''} · média <em>${l.media.toFixed(0)}</em>${l.resto?` · resto <em>${l.resto>0?'+':''}${l.resto}</em>`:''} · fica <em>${l.novoResto>0?'+':''}${l.novoResto}</em>${l.stk ? `<div class="stkL">Stock Sage: <b class="${l.stk.S>0?'pos':l.stk.S<0?'neg':'nul'}">${fmtN(l.stk.S)}</b>${l.stk.S<0?' <span>(a rever, não conta)</span>':''}</div>` : ''}`;
       const mexido = l.adj !== 0 && l.temVendas;
-      const faixa = mexido ? `<div class="mexido">✋ Alterado à mão: sugestão era <b>${l.sug}</b>, ficou <b>${l.sug + l.adj < 0 ? 0 : l.sug + l.adj}</b> (${l.adj>0?'+':''}${l.adj})
+      const faixa = mexido ? `<div class="mexido">${IC("mao")} Alterado à mão: sugestão era <b>${l.sug}</b>, ficou <b>${l.sug + l.adj < 0 ? 0 : l.sug + l.adj}</b> (${l.adj>0?'+':''}${l.adj})
           <button class="btn desf" data-r="${esc(l.id)}">↺ Voltar à sugestão</button></div>` : "";
-      const faixaS = (l.stk && l.stk.corta) ? `<div class="stkF">📦 Há stock: o Sage tem <b>${fmtN(l.stk.S)}</b> maços (≈ ${l.stk.util} às ${CORTE||19}h). Pelas vendas pedia <b>${l.stk.sugV}</b> vol, com o stock pede <b>${l.sug}</b>.</div>` : "";
+      const faixaS = (l.stk && l.stk.corta) ? `<div class="stkF">${IC("encomenda")} Há stock: o Sage tem <b>${fmtN(l.stk.S)}</b> maços (≈ ${l.stk.util} às ${CORTE||19}h). Pelas vendas pedia <b>${l.stk.sugV}</b> vol, com o stock pede <b>${l.sug}</b>.</div>` : "";
       const comPico = est.picos==="incluir" && l.picos && l.picos.length && l.sug !== l.sugSem;
       const pkTxt = comPico ? l.picos.slice(0,2).map(([d,q])=>`venda de ${q} maços numa venda (${fmt(d)})`).join("; ") + (l.picos.length>2?"; …":"") : "";
       const faixaP = comPico ? `<div class="pico">Inclui pico: ${pkTxt.charAt(0).toUpperCase()+pkTxt.slice(1)}. Sem o pico pedia ${l.sugSem} vol, com o pico pede ${l.sug}.</div>` : "";
@@ -851,10 +835,10 @@ function render(){
     if (cvb.auto >= 0.5) partes.push(`repartição automática (${est.repartir==="igual"?"dividir por 3":est.repartir==="pref"?"mais ao mais barato":"empates"}) +${eur0(cvb.auto)}`);
     if (Math.abs(cvb.mao) >= 0.5) partes.push(`mudanças à mão ${cvb.mao>=0?'+':'−'}${eur0(Math.abs(cvb.mao))}`);
     const pf = Object.entries(cvb.porForn).filter(([f,v])=>v>=0.5).sort((x,y)=>y[1]-x[1]).map(([f,v])=>`${esc(f)} +${eur0(v)}`).join(" · ");
-    $("aviso").innerHTML += `<div class="aviso">⚖️ <b>Em relação a pedir tudo ao mais barato</b>, esta encomenda custa <b>+${eur0(Math.max(0,cTot))}</b>${partes.length?` (${partes.join("; ")})`:""}.${pf?`<br><small>Onde fica mais caro: ${pf}.</small>`:""}${cvb.semPreco?`<br><small>${cvb.semPreco} linha${cvb.semPreco===1?'':'s'} num fornecedor sem preço não ${cvb.semPreco===1?'entra':'entram'} na conta.</small>`:""}</div>`;
+    $("aviso").innerHTML += `<div class="aviso">${IC("balanca")} <b>Em relação a pedir tudo ao mais barato</b>, esta encomenda custa <b>+${eur0(Math.max(0,cTot))}</b>${partes.length?` (${partes.join("; ")})`:""}.${pf?`<br><small>Onde fica mais caro: ${pf}.</small>`:""}${cvb.semPreco?`<br><small>${cvb.semPreco} linha${cvb.semPreco===1?'':'s'} num fornecedor sem preço não ${cvb.semPreco===1?'entra':'entram'} na conta.</small>`:""}</div>`;
   }
   const nCorta = linhas.filter(l=>l.stk&&l.stk.corta), nRever = linhas.filter(l=>l.stk&&l.stk.rever&&l.w.some(x=>x>0)).length;
-  if (nCorta.length || nRever) $("aviso").innerHTML += `<div class="aviso">📦 <b>Stock do Sage</b>: ${est.stock==="off" ? "não está a ser usado (Opções)." : `${nCorta.length} artigo${nCorta.length===1?'':'s'} pede${nCorta.length===1?'':'m'} menos porque há stock (−${nCorta.reduce((t,l)=>t+l.stk.sugV-l.sug,0)} vol, margem ${est.margem} dia${est.margem===1?'':'s'}).`} ${nRever} com stock negativo — não conta, fica pelas vendas.</div>`;
+  if (nCorta.length || nRever) $("aviso").innerHTML += `<div class="aviso">${IC("encomenda")} <b>Stock do Sage</b>: ${est.stock==="off" ? "não está a ser usado (Opções)." : `${nCorta.length} artigo${nCorta.length===1?'':'s'} pede${nCorta.length===1?'':'m'} menos porque há stock (−${nCorta.reduce((t,l)=>t+l.stk.sugV-l.sug,0)} vol, margem ${est.margem} dia${est.margem===1?'':'s'}).`} ${nRever} com stock negativo — não conta, fica pelas vendas.</div>`;
   famUI();
   const fams = ["Todos", ...[...new Set(linhas.filter(l=>l.temVendas||l.manual||l.adj).map(l=>l.familia))].sort((a,b)=>a.localeCompare(b,"pt"))];
   if (!fams.includes(filtro)) filtro = "Todos";
@@ -874,7 +858,7 @@ function render(){
      <div class="fv">${totVol} <small>vol</small> · ≈ ${eur0(totEur)}</div></div>`;
   for (const f of ordemF){ const s = stats[f];
     fh += `<div class="fcard ${fornSel===f?'on':''}" data-v="${esc(f)}" style="--c:${cor(f)}">
-      <div class="fn">${f}${s.urg?' ⚡':''}</div><div class="fv">${s.vol} <small>vol · ${s.n} art.</small></div>
+      <div class="fn">${f}${s.urg?' '+IC('urgente'):''}</div><div class="fv">${s.vol} <small>vol · ${s.n} art.</small></div>
       <div class="fe">≈ ${eur0(s.eur)}${s.urg?' · '+s.urg+' urgente'+(s.urg>1?'s':''):''}</div></div>`; }
   $("forns").innerHTML = fh;
   // quadro dos picos incluídos (só com "Incluir picos")
@@ -895,7 +879,7 @@ function render(){
   else for (const f of mostrar){
     const itens = ordena(porF[f]||[]); if (!itens.length) continue;
     const s = stats[f] || {vol:0,eur:0};
-    html += `<div class="fhead" style="--c:${cor(f)}"><h2>${f}</h2><button class="btn pdf" data-pdf="${esc(f)}">📄 PDF</button><small>${s.vol} vol · ≈ ${eur0(s.eur)}</small></div>`;
+    html += `<div class="fhead" style="--c:${cor(f)}"><h2>${f}</h2><button class="btn pdf" data-pdf="${esc(f)}">${IC("pdf")} PDF</button><small>${s.vol} vol · ≈ ${eur0(s.eur)}</small></div>`;
     for (const l of itens){
       html += cartao(l, f, false);
     }
@@ -913,7 +897,7 @@ function render(){
   }
   if (!html) html = `<div class="card zeros">${soMexidos?'Nenhum artigo alterado à mão.':'Nada a pedir nesta família.'}</div>`;
   const nMex = linhas.filter(l=>l.adj!==0 && l.temVendas).length;
-  $("alterados").innerHTML = nMex ? `<div class="alterados"><span>✋ <b>${nMex}</b> artigo${nMex>1?'s':''} alterado${nMex>1?'s':''} à mão nesta encomenda</span>
+  $("alterados").innerHTML = nMex ? `<div class="alterados"><span>${IC("mao")} <b>${nMex}</b> artigo${nMex>1?'s':''} alterado${nMex>1?'s':''} à mão nesta encomenda</span>
     <button class="btn" id="verMex">${soMexidos?'Ver todos':'Ver só os alterados'}</button></div>` : "";
   if (!nMex) soMexidos = false;
   $("lista").innerHTML = html;
@@ -924,7 +908,7 @@ function render(){
   $("kEur").textContent = eur0(totEur);
   $("bTot").textContent = sv + " vol · ≈ " + eur0(se);
   $("bForn").textContent = fornSel || "todos os fornecedores";
-  $("copiar").textContent = fornSel ? "📄 PDF " + fornSel : "📄 PDF por fornecedor";
+  $("copiar").innerHTML = IC("pdf") + " " + esc(fornSel ? "PDF " + fornSel : "PDF por fornecedor");
   $("recomecar").textContent = fornSel ? "↺ Recomeçar só " + fornSel : "↺ Recomeçar a encomenda toda";
   const feita = !!(est.feita && est.feita[enc]);
   $("feita").textContent = feita ? "✓ Feita — voltar a marcar" : "✓ Encomenda feita";
@@ -1013,7 +997,7 @@ function renderFat(){
   const dd = s => s.slice(8,10)+"/"+s.slice(5,7);
   v.innerHTML =
     `<div class="fmeses">${meses.map(m=>`<button data-m="${m}" class="${m===fatMes?'on':''}">${nomeMes(m).slice(0,3)} ${m.slice(2,4)}</button>`).join("")}</div>` +
-    avisos.map(a=>`<div class="fwarn">⚠ ${a}</div>`).join("") +
+    avisos.map(a=>`<div class="fwarn">${IC("aviso")} ${a}</div>`).join("") +
     `<div class="kpis"><div class="kpi"><div class="v">${doMes.length}</div><div class="k">faturas</div></div><div class="kpi"><div class="v">${eur0(totLiq)}</div><div class="k">sem IVA</div></div><div class="kpi"><div class="v">${Math.round(totMc).toLocaleString("pt-PT")}</div><div class="k">maços</div></div></div>` +
     `<div class="fsum">${fs.map(f=>`<div data-f="${esc(f)}" class="${fatForn===f?'on':''}" style="--c:${cor(f)}"><b>${esc(f)}</b>${sf[f].n} fat. · ${eur0(sf[f].liq)}</div>`).join("")}</div>` +
     `<div class="ftab"><div class="frw h"><span>Data</span><span>Fornecedor · nº</span><span class="n">Maços</span><span class="n">Valor</span></div>` +

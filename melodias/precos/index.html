@@ -13,25 +13,7 @@
 <title>Melodias · Rever preços</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
-:root{
-  --bg:#f3f6f7; --paper:#ffffff; --ink:#0f2a33; --muted:#5b7079; --line:#d6e0e3;
-  --accent:#0c6e7a; --accent-ink:#ffffff; --soft:#e3eff1;
-  --good:#1d7a45; --bad:#b4372b; --warn:#9a6a00;
-  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
-  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0c181c; --paper:#132328; --ink:#e4eef0; --muted:#8fa5ac; --line:#24393f;
-  --accent:#4fb3bf; --accent-ink:#06191c; --soft:#18323a;
-  --good:#5cc98a; --bad:#f08072; --warn:#e2b34a; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0c181c; --paper:#132328; --ink:#e4eef0; --muted:#8fa5ac; --line:#24393f;
-  --accent:#4fb3bf; --accent-ink:#06191c; --soft:#18323a;
-  --good:#5cc98a; --bad:#f08072; --warn:#e2b34a; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;
@@ -115,6 +97,7 @@ details{font-size:13px;color:var(--muted)}
 .tag.fx{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
 details summary{cursor:pointer;color:var(--accent);font-weight:600}
 </style>
+<link rel="stylesheet" href="../ds/melodias.css">
 </head>
 <body>
 <div class="wrap">
@@ -180,6 +163,7 @@ const REPO = "LDinisPT/melodias-dados", KEY = "melodias_token", ALT = "precos-al
 const $ = id => document.getElementById(id);
 const eur = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const eur0 = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+const IC = n => `<svg class="ico" aria-hidden="true"><use href="../ds/icones.svg#${n}"/></svg>`;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const MIN_MG = 0.25;
 // preço fixo ou à consignação: não há preço a rever
@@ -203,7 +187,7 @@ const hoje = () => new Date().toISOString().slice(0, 10);
 const ddmm = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) : "—";
 
 // ---------- lista partilhada (GitHub: precos-alteracoes.json) ----------
-function nuvem(txt, mau) { $("nuvem").textContent = txt; $("nuvem").className = "nuvem" + (mau ? " mau" : ""); }
+function nuvem(txt, mau) { const m = String(txt).match(/^(☁|⚠)\s*/); $("nuvem").innerHTML = (m ? IC(m[1]==="☁" ? "nuvem" : "aviso") + " " : "") + esc(m ? txt.slice(m[0].length) : txt); $("nuvem").className = "nuvem" + (mau ? " mau" : ""); }
 async function altLe() {
   const r = await fetch(`https://api.github.com/repos/${REPO}/contents/${ALT}?t=${Date.now()}`, { headers: { Authorization: `Bearer ${getTok()}`, Accept: "application/vnd.github+json" }, cache: "no-store" });
   if (r.status === 404) { altSha = null; return { pedidos: [], fixos: {}, familias: {} }; }
