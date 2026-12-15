@@ -1,0 +1,58 @@
+/* =====================================================================
+   Sistema de design das Melodias do Mar · v1 (dez/2026)
+   Um só ficheiro para o painel (Início, Vendas, Encomenda, Rever preços).
+   O site melodiasdomar.pt e a montra usam as mesmas cores e letras.
+   ===================================================================== */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+:root{
+  /* Marca (logótipo 2026) — iguais no claro e no escuro */
+  --marca-teal:#12808C; --marca-petroleo:#0F4A52; --marca-laranja:#F26B2A; --marca-ceu:#4fb3bf;
+  /* Letras */
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  /* Tamanhos de letra: nunca abaixo de 12px no ecrã */
+  --t-mini:12px; --t-peq:13px; --t-base:15px; --t-med:17px; --t-tit:clamp(24px,5vw,32px);
+  /* Medidas */
+  --toque:44px;          /* altura mínima de qualquer botão (dedo no iPhone) */
+  --r-peq:10px; --r:12px; --r-gr:14px;
+  --esp:16px;
+  /* Cores do tema claro */
+  --bg:#f3f6f7; --paper:#ffffff; --ink:#0f2a33; --muted:#4e636b; --line:#d6e0e3;
+  --accent:#0c6e7a; --accent-ink:#ffffff; --soft:#e3eff1;
+  --good:#1d7a45; --bad:#b4372b; --warn:#8a5f00; --pink:#a3456f;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c181c; --paper:#132328; --ink:#e4eef0; --muted:#98adb3; --line:#24393f;
+  --accent:#4fb3bf; --accent-ink:#06191c; --soft:#18323a;
+  --good:#5cc98a; --bad:#f08072; --warn:#e2b34a; --pink:#e58fb3; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c181c; --paper:#132328; --ink:#e4eef0; --muted:#98adb3; --line:#24393f;
+  --accent:#4fb3bf; --accent-ink:#06191c; --soft:#18323a;
+  --good:#5cc98a; --bad:#f08072; --warn:#e2b34a; --pink:#e58fb3; color-scheme:dark}
+
+/* ---------- Componentes comuns (corrigem tamanhos sem mudar o aspeto) ---------- */
+.btn{min-height:var(--toque);padding:10px 14px;font:600 14px var(--body);border-radius:var(--r-peq);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:focus-visible,.tabs3 button:focus-visible,.tile:focus-visible,a:focus-visible{outline:3px solid var(--marca-laranja);outline-offset:2px}
+.btn svg{width:16px;height:16px}
+.tabs3 button{min-height:40px;font-size:14px}
+.tabs3 button.on{background:var(--accent);color:var(--accent-ink)}
+.voltar{min-height:var(--toque);padding:9px 14px}
+input,select{min-height:var(--toque)}
+
+/* rótulos pequenos: legíveis */
+.kpi .k,.hero3 .k,.summary .k{font-size:var(--t-mini)}
+.hero3 .s,.fam-pct,.ln small{font-size:var(--t-mini)}
+.note,.empty,.err{font-size:var(--t-peq)}
+
+/* ---------- Ícones (substituem os emojis) ---------- */
+.ico{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tile .ic{width:48px;height:48px;border-radius:var(--r);background:var(--soft);color:var(--accent);display:grid;place-items:center;font-size:24px}
+.tile .ic .ico{width:24px;height:24px}
+
+/* cabeçalho estreito no iPhone: botões com altura de dedo mas sem roubar largura */
+.hdr-r .btn{padding:10px 11px;font-size:13.5px}
+/* números do cartão do topo não quebram de linha */
+.hero3 .s{font-size:11.5px;white-space:nowrap}
