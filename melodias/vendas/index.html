@@ -200,7 +200,7 @@ footer{display:flex;justify-content:center;margin-top:4px}
       <div><div class="k">Mês</div><div class="v" id="hMes">—</div><div class="s" id="hMesS"></div><div class="s" id="hMesM"></div></div>
       <div><div class="k">Ano</div><div class="v" id="hAno">—</div><div class="s">desde 1 jan</div><div class="s" id="hAnoM"></div></div>
     </div>
-    <div class="goal"><div class="k"><span>Horário · 8:30–21:00</span><span id="hPct"></span></div><div class="gbar"><span id="hBar" class="rs" style="width:0"></span></div><div class="s" id="hTxt"></div></div>
+    <div class="goal"><div class="k"><span id="hLbl">Horário · 9:00–20:30</span><span id="hPct"></span></div><div class="gbar"><span id="hBar" class="rs" style="width:0"></span></div><div class="s" id="hTxt"></div></div>
     <div class="goal" style="border-top:0;padding-top:0"><div class="k"><span>Objetivo do dia · <span id="gObj"></span></span><span id="gPct"></span></div><div class="gbar"><span id="gBar" style="width:0"></span><i id="gMark"></i></div><div class="s" id="gTxt"></div><div class="s" id="gCalc" style="opacity:.6;font-size:10px"></div></div>
   </section>
 
@@ -803,15 +803,17 @@ function poeData() {
 }
 // barra do horário da loja (8:30–21:00)
 function renderHorario() {
-  const n = new Date(), ab = 8.5 * 60, fe = 21 * 60, m = n.getHours() * 60 + n.getMinutes();
+  // horário da loja (desde dez/2026): seg–sáb 9:00–20:30, domingo 9:00–20:00
+  const n = new Date(), ab = 9 * 60, fe = (n.getDay() === 0 ? 20 : 20.5) * 60, m = n.getHours() * 60 + n.getMinutes();
   const p = Math.max(0, Math.min(100, (m - ab) / (fe - ab) * 100));
+  $("hLbl").textContent = "Horário · 9:00–" + (n.getDay() === 0 ? "20:00" : "20:30");
   $("hPct").textContent = Math.round(p) + "%";
   $("hBar").style.width = Math.max(p, p > 0 ? 1 : 0) + "%";
   $("hBar").style.setProperty("--g", "linear-gradient(90deg, #9fd3e0, #3c9fb8 55%, #1f6f8a)");
   $("hBar").style.setProperty("--gs", (100 / Math.max(p, 1) * 100) + "%");
   const hm = n.toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
   const f = fe - m, txtF = Math.floor(f / 60) + "h" + String(f % 60).padStart(2, "0");
-  $("hTxt").textContent = m < ab ? `${hm} · a loja abre às 8:30` : m >= fe ? `${hm} · loja fechada` : `${hm} · faltam ${txtF} para fechar`;
+  $("hTxt").textContent = m < ab ? `${hm} · a loja abre às 9:00` : m >= fe ? `${hm} · loja fechada` : `${hm} · faltam ${txtF} para fechar`;
 }
 renderHorario(); setInterval(renderHorario, 30000);
 poeData(); setInterval(poeData, 60000);
