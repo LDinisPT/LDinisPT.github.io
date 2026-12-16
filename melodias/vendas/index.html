@@ -546,8 +546,8 @@ function renderTabaco(tb) {
   const T = tb.tabaco, R = tb.resto, tot = (T.vendas + R.vendas) || 1, lt = (T.lucro + R.lucro) || 1;
   $("tabCard").style.display = "block";
   $("tabSplit").innerHTML = `<span style="width:${T.vendas / tot * 100}%;background:var(--accent)"></span><span style="width:${R.vendas / tot * 100}%;background:var(--warn)"></span>`;
-  const ln = (n, o) => `<div class="ln"><span>${n}<small>${eur0.format(o.vendas)} vendidos · margem ${pc(o.pct)}</small></span><b>+${eur0.format(o.lucro)}</b></div>`;
-  $("tabLn").innerHTML = ln("Tabaco", T) + ln("Resto da loja", R);
+  const ln = (n, o, cor) => `<div class="ln"><span><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${cor};margin-right:8px;vertical-align:1px"></i>${n}<small>${eur0.format(o.vendas)} vendidos · margem ${pc(o.pct)}</small></span><b>+${eur0.format(o.lucro)}</b></div>`;
+  $("tabLn").innerHTML = ln("Tabaco", T, "var(--accent)") + ln("Resto da loja", R, "var(--warn)");
   $("tabNote").textContent = R.vendas > 0 ? `O resto é ${Math.round(R.vendas / tot * 100)}% das vendas e dá ${Math.round(R.lucro / lt * 100)}% do lucro.` : "";
 }
 function render(d) {
