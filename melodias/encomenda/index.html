@@ -983,6 +983,7 @@ function renderFat(){
   const avisos = [];
   for (const [d, pf] of Object.entries(est.feitaF || {})) {
     if (add(d,2) > HOJE) continue;                          // ainda pode estar a chegar
+    if (add(d,14) < HOJE) continue;                         // só avisa das encomendas dos últimos 14 dias
     for (const [f, x] of Object.entries(pf)) {
       if (f.startsWith("Sem")) continue;
       const tem = L.some(y => y.forn === f && (y.d >= d || y.e.slice(0,10) >= d));
