@@ -71,6 +71,11 @@ svg text{fill:var(--muted);font:11px var(--body)}
 .empty{color:var(--muted);font-size:13px}
 .extremos{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px}
 .extremos div{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.extremos [hidden]{display:none}
+.extremos #maiorT{cursor:pointer;padding:6px 0;margin:-6px 0}
+.extremos #maiorL:not([hidden]){display:block;background:var(--soft);border-radius:10px;padding:8px 12px}
+#maiorL p{display:flex;justify-content:space-between;gap:10px;margin:3px 0;font-size:12.5px}
+#maiorL b{font-family:var(--mono);font-weight:500;white-space:nowrap}
 .extremos .lab{color:var(--muted)}
 .extremos .val{text-align:right}
 .extremos .val b{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -468,6 +473,26 @@ function delta(cur, ref) {
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
 
+// maior talão do dia (em valor): sai de taloes/<dia>.json, lido só quando há talões novos
+async function maiorTalao(d) {
+  const dia = d.hoje && d.hoje.data, chave = dia + "|" + d.taloes_atualizado, tok = getTok();
+  if (!dia || !tok) return;
+  const C = window._maior || {};
+  if (C.chave !== chave && C.pede !== chave) {
+    window._maior = Object.assign({}, C, { pede: chave });
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/contents/taloes/${dia}.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+      const l = r.ok ? arr((await r.json()).taloes) : [];
+      window._maior = { chave, dia, t: l.reduce((m, t) => !m || t.total > m.total ? t : m, null) };
+    } catch (e) { window._maior = Object.assign({}, C, { pede: null }); }
+  }
+  const m = window._maior, el = $("maiorT"), li = $("maiorL");
+  if (!el || !m.t || m.dia !== dia) return;
+  const linhas = arr(m.t.linhas), ver = () => { li.hidden = !window._maiorAb; el.querySelector(".car").style.transform = window._maiorAb ? "rotate(90deg)" : ""; };
+  el.innerHTML = `<span class="lab">Maior talão</span><span class="val"><span class="car" style="display:inline-block">›</span> ${esc(m.t.hora)} · ${m.t.artigos} art. · <b>${eur.format(m.t.total)}</b></span>`;
+  li.innerHTML = linhas.map(l => `<p><span>${esc(l.artigo)} ×${l.qtd}</span><b>${eur.format(l.total)}</b></p>`).join("");
+  el.hidden = false; el.onclick = () => { window._maiorAb = !window._maiorAb; ver(); }; ver();
+}
 function renderTaloes(list, ulId) {
   const ul = $(ulId);
   ul.innerHTML = list.map(t => {
@@ -622,7 +647,8 @@ function render(d) {
   let ex = "";
   if (d.mais_caro) ex += `<div><span class="lab">Mais caro vendido</span><span class="val">${esc(d.mais_caro.artigo)} · <b>${eur.format(d.mais_caro.preco)}</b></span></div>`;
   if (d.mais_barato) ex += `<div><span class="lab">Mais barato vendido</span><span class="val">${esc(d.mais_barato.artigo)} · <b>${eur.format(d.mais_barato.preco)}</b></span></div>`;
-  $("extremos").innerHTML = ex;
+  $("extremos").innerHTML = ex + `<div id="maiorT" hidden></div><div id="maiorL" hidden></div>`;
+  maiorTalao(d);
 
   const top = arr(d.top_artigos);
   $("top").innerHTML = top.length ? top.map((t, i) =>
