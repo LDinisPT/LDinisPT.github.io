@@ -576,6 +576,8 @@ function soma(a,dias){
   return {tot, ex, liq: tot-ex, pk};
 }
 
+// o resto só conta se vier da encomenda imediatamente anterior (se alguém se esquecer de marcar, não se acumula)
+const restoVale = () => !!est.restoDe && est.restoDe === add(enc, dow(enc)===0 ? -4 : -3);
 function calcula(a){
   const p = pedAtual();
   // fornecedor primeiro (o período depende dele)
@@ -596,7 +598,7 @@ function calcula(a){
   const ws = [0,1,2,3].map(k=>soma(a, janela(enc,k+off,nd)));
   const w = ws.map(x => est.picos==="ignorar" ? x.liq : x.tot);
   const V = a.vol || 1;
-  const resto = (est.restoDe && est.restoDe < enc && est.resto[a.id]) || 0;
+  const resto = (restoVale() && est.resto[a.id]) || 0;
   const media = parcial ? (w[1]*3+w[2]*2+w[3])/6 : (w[0]*4+w[1]*3+w[2]*2+w[3])/10;
   const media3 = (w[1]+w[2]+w[3])/3;
   const b = est.base==="periodo" ? w[0] : Math.round(media);
@@ -1325,9 +1327,10 @@ $("feita").onclick = () => {
   const fora = ART.filter(a => !famOn(a.familia));   // famílias desligadas: o resto delas fica como estava
 
   const r = {};
-  for (const a of fora) if (est.resto && est.resto[a.id]) r[a.id] = est.resto[a.id];
+  const vale = restoVale() || est.restoDe === enc;   // resto antigo não se copia para a frente
+  for (const a of fora) if (vale && est.resto && est.resto[a.id]) r[a.id] = est.resto[a.id];
   for (const l of linhas) {
-    if (l.foraDia) { if (est.resto && est.resto[l.id]) r[l.id] = est.resto[l.id]; continue; }   // semanais: mantém o resto até domingo
+    if (l.foraDia) { if (vale && est.resto && est.resto[l.id]) r[l.id] = est.resto[l.id]; continue; }   // semanais: mantém o resto até domingo
     if (!l.manual && l.novoResto) r[l.id] = l.novoResto;
   }
   est.resto = r; est.restoDe = enc;
