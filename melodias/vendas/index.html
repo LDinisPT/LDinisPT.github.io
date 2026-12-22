@@ -206,7 +206,7 @@ footer{display:flex;justify-content:center;margin-top:4px}
       <div><div class="k">Ano</div><div class="v" id="hAno">—</div><div class="s">desde 1 jan</div><div class="s" id="hAnoM"></div></div>
     </div>
     <div class="goal"><div class="k"><span id="hLbl">Horário · 9:00–20:30</span><span id="hPct"></span></div><div class="gbar"><span id="hBar" class="rs" style="width:0"></span></div><div class="s" id="hTxt"></div></div>
-    <div class="goal" style="border-top:0;padding-top:0"><div class="k"><span>Objetivo do dia · <span id="gObj"></span></span><span id="gPct"></span></div><div class="gbar"><span id="gBar" style="width:0"></span><i id="gMark"></i></div><div class="s" id="gTxt"></div><div class="s" id="gCalc" style="opacity:.6;font-size:10px"></div></div>
+    <div class="goal" style="border-top:0;padding-top:0"><div class="k"><span>Objetivo do dia · <span id="gObj"></span> <span id="gDif" style="font-weight:600;letter-spacing:0;text-transform:none;white-space:nowrap;margin-left:6px"></span></span><span id="gPct"></span></div><div class="gbar"><span id="gBar" style="width:0"></span><i id="gMark"></i></div><div class="s" id="gTxt"></div><div class="s" id="gCalc" style="opacity:.6;font-size:10px"></div></div>
   </section>
 
   <section class="card" id="nResumo" hidden style="border:1.5px solid var(--accent)">
@@ -518,11 +518,12 @@ const OBJ_FIXO = 2170; // só se faltarem dados para o cálculo automático
 // Objetivo do dia (automático): (custos fixos/dia − comissões/dia) ÷ margem
 // comissões = média dos últimos 30 fechos (raspadinhas 10%, jogos 5,4%) + outros serviços
 // margem = média dos últimos 30 dias do Sage, menos 1 ponto (a contabilidade mostra a margem real ~1 ponto abaixo)
-function objetivoDia(d) {
-  const hoje = new Date(), dm = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+// ate = "AAAA-MM-DD": calcula o objetivo como era nesse dia (só usa os dias anteriores)
+function objetivoDia(d, ate) {
+  const hoje = ate ? new Date(ate + "T12:00") : new Date(), dm = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
   const custos = CUSTOS_MES / dm;
-  const md = arr((d || {}).margem_dias).filter(x => x.d < (d.hoje && d.hoje.data || "9999") && x.pct > 0).slice(-30);
-  const F = window._fechos && arr(window._fechos.fechos).slice().sort((a, b) => a.d.localeCompare(b.d)).slice(-30);
+  const md = arr((d || {}).margem_dias).filter(x => x.d < (ate || (d.hoje && d.hoje.data) || "9999") && x.pct > 0).slice(-30);
+  const F = window._fechos && arr(window._fechos.fechos).filter(x => !ate || x.d < ate).sort((a, b) => a.d.localeCompare(b.d)).slice(-30);
   if (md.length < 7 || !F || F.length < 7) return { v: OBJ_FIXO };
   const com = F.reduce((s, f) => s + (f.raspValor || 0) * TX_RASP + (f.vendasSC || 0) * TX_JOGOS, 0) / F.length + SERV_MES / dm;
   const mg = Math.max(4, md.reduce((s, x) => s + x.pct, 0) / md.length - 1);
@@ -546,6 +547,12 @@ function renderHero(d) {
   const o = objetivoDia(d), OBJ_DIA = o.v;
   const p = Math.round(t / OBJ_DIA * 100);
   $("gObj").textContent = eur0.format(OBJ_DIA);
+  // seta: diferença para o objetivo de há 7 dias (descer é bom: é preciso vender menos)
+  const s7 = new Date(((d.hoje && d.hoje.data) || isoHoje()) + "T12:00"); s7.setDate(s7.getDate() - 7);
+  const o7 = objetivoDia(d, s7.getFullYear() + "-" + String(s7.getMonth() + 1).padStart(2, "0") + "-" + String(s7.getDate()).padStart(2, "0"));
+  const df = o.mg && o7.mg ? OBJ_DIA - o7.v : null;
+  $("gDif").textContent = df === null ? "" : df === 0 ? "= há 7 dias" : `${df < 0 ? "↓" : "↑"} ${eur0.format(Math.abs(df))} em 7 dias`;
+  $("gDif").style.color = !df ? "" : df < 0 ? "#1e7a3c" : "#b4372b";
   $("gPct").textContent = p + "%";
   // vermelho → amarelo → verde até ao objetivo; depois a barra encolhe a escala, fica verde escuro
   // e uma marca || mostra onde ficou o objetivo (100%)
